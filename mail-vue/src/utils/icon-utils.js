@@ -1,66 +1,65 @@
-import {getExtName} from "@/utils/file-utils.js";
+import { getExtName } from "@/utils/file-utils.js";
 
 export function getIconByName(filename) {
-    const extName = getExtName(filename)
+    const extName = getExtName(filename);
     if (['zip', 'rar', '7z', 'tar', 'tgz'].includes(extName)) return {
-        icon: 'mdi:zip-box',
-        width: '24px',
-        height: '24px',
-        color: '#FBBD08',
+        icon: 'lucide:file-archive',
+        width: '18px',
+        height: '18px',
+        color: 'var(--cm-warning)',
     };
-    if (['png', 'jpg', 'jpeg','gif','webp','jfif'].includes(extName)) return {
-        icon: 'fluent-color:image-24',
-        width: '24px',
-        height: '24px',
-        color: ''
+    if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'jfif'].includes(extName)) return {
+        icon: 'lucide:image',
+        width: '18px',
+        height: '18px',
+        color: 'var(--cm-accent)',
     };
     if (['mp4', 'avi', 'mkv', 'mov', 'wmv', 'flv'].includes(extName)) return {
-        icon: 'fluent:video-clip-20-filled',
-        width: '24px',
-        height: '24px',
-        color: '#658bff'
+        icon: 'lucide:film',
+        width: '18px',
+        height: '18px',
+        color: 'var(--cm-accent)',
     };
-    if (['txt','md','ini','conf'].includes(extName)) return {
-        icon: 'fluent-color:document-48',
-        width: '24px',
-        height: '24px',
-        color: ''
+    if (['txt', 'md', 'ini', 'conf'].includes(extName)) return {
+        icon: 'lucide:file-text',
+        width: '18px',
+        height: '18px',
+        color: 'var(--cm-text-secondary)',
     };
     if (['doc', 'docx'].includes(extName)) return {
-        icon: 'vscode-icons:file-type-word',
-        width: '23px',
-        height: '23px',
-        color: ''
+        icon: 'lucide:file-text',
+        width: '18px',
+        height: '18px',
+        color: 'var(--cm-accent)',
     };
     if (['xls', 'csv', 'xlsx'].includes(extName)) return {
-        icon: 'vscode-icons:file-type-excel',
-        width: '23px',
-        height: '23px',
-        color: ''
+        icon: 'lucide:file-spreadsheet',
+        width: '18px',
+        height: '18px',
+        color: 'var(--cm-success)',
     };
     if (['mp3', 'wav', 'aac', 'ogg', 'flac', 'm4a'].includes(extName)) return {
-        icon: 'lineicons:apple-music',
-        width: '24px',
-        height: '24px',
-        color: '#e91e63'
+        icon: 'lucide:music',
+        width: '18px',
+        height: '18px',
+        color: 'var(--cm-stamp)',
     };
     if (['ppt', 'pptx', 'pps', 'potx', 'pot'].includes(extName)) return {
-        icon: 'vscode-icons:file-type-powerpoint',
-        width: '24px',
-        height: '24px',
-        color: ''
+        icon: 'lucide:presentation',
+        width: '18px',
+        height: '18px',
+        color: 'var(--cm-stamp)',
     };
     if (extName === 'pdf') return {
-        icon: 'material-icon-theme:pdf',
-        width: '24px',
-        height: '24px',
-        color: ''
+        icon: 'lucide:file-text',
+        width: '18px',
+        height: '18px',
+        color: 'var(--cm-danger)',
     };
     return {
-        icon: "solar:paperclip-rounded-2-bold",
-        width: '24px',
-        height: '24px',
-        color: '#1CBBF0'
+        icon: 'lucide:paperclip',
+        width: '18px',
+        height: '18px',
+        color: 'var(--cm-text-secondary)',
     };
-
 }

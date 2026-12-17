@@ -152,10 +152,62 @@
   font-weight: 500;
 }
 
+/* 复选框（彻底修复暗色模式下看不清边框的问题） */
+.el-checkbox {
+  --el-checkbox-input-width: 15px;
+  --el-checkbox-input-height: 15px;
+  --el-checkbox-border-radius: 4px;
+  --el-checkbox-bg-color: transparent;
+  --el-checkbox-input-border: 1.5px solid var(--cm-border-strong);
+  --el-checkbox-input-border-color-hover: var(--cm-accent);
+  --el-checkbox-checked-bg-color: var(--cm-accent);
+  --el-checkbox-checked-input-border-color: var(--cm-accent);
+  --el-checkbox-checked-icon-color: #ffffff;
+}
+
+.el-checkbox__inner {
+  width: 15px !important;
+  height: 15px !important;
+  border-radius: 4px !important;
+  border: 1.5px solid var(--cm-border-strong) !important;
+  background-color: transparent !important;
+  transition: border-color 140ms ease, background-color 140ms ease !important;
+}
+
+.el-checkbox__input.is-checked .el-checkbox__inner,
+.el-checkbox__input.is-indeterminate .el-checkbox__inner {
+  background-color: var(--cm-accent) !important;
+  border-color: var(--cm-accent) !important;
+}
+
+.el-checkbox__inner::after {
+  left: 4px !important;
+  top: 1px !important;
+}
+
 /* 开关 */
 .el-switch {
   --el-switch-on-color: var(--cm-accent);
   --el-switch-off-color: var(--cm-border-strong);
+}
+
+.el-switch__core {
+  border-radius: 999px !important;
+}
+
+/* 分段单选按钮 */
+.el-radio-button__inner {
+  background: var(--cm-bg-surface) !important;
+  border-color: var(--cm-border) !important;
+  color: var(--cm-text-secondary) !important;
+  font-weight: 500;
+}
+
+.el-radio-button__original-radio:checked + .el-radio-button__inner {
+  background: var(--cm-accent-soft) !important;
+  border-color: var(--cm-accent-border) !important;
+  color: var(--cm-accent) !important;
+  box-shadow: -1px 0 0 0 var(--cm-accent-border) !important;
 }
 
 /* 消息框 */

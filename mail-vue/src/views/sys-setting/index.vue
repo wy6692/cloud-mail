@@ -22,7 +22,6 @@
           >
             <Icon :icon="cat.icon" width="15" height="15" class="cat-ic" />
             <span class="cat-label">{{ cat.label }}</span>
-            <span v-if="cat.statusDot" class="cat-dot" :class="`is-${cat.statusDot}`" />
           </button>
         </nav>
       </aside>
@@ -154,22 +153,14 @@ function selectTab(key) {
   router.replace({ query: { ...route.query, tab: key } });
 }
 
-const hasSendChannel = computed(() =>
-  Boolean(setting.value.hasCfEmail || Object.keys(setting.value.resendTokens || {}).length > 0)
-);
-
-const hasStorage = computed(() =>
-  Boolean(setting.value.r2Domain || setting.value.bucket || setting.value.hasR2)
-);
-
 const categories = computed(() => [
   { key: 'site', label: t('catSite'), icon: 'lucide:globe' },
-  { key: 'mail', label: t('catMail'), icon: 'lucide:mail-check', statusDot: hasSendChannel.value ? 'ok' : 'warn' },
-  { key: 'storage', label: t('catStorage'), icon: 'lucide:hard-drive', statusDot: hasStorage.value ? 'ok' : 'warn' },
+  { key: 'mail', label: t('catMail'), icon: 'lucide:mail-check' },
+  { key: 'storage', label: t('catStorage'), icon: 'lucide:hard-drive' },
   { key: 'push', label: t('catPush'), icon: 'lucide:bell-ring' },
-  { key: 'security', label: t('catSecurity'), icon: 'lucide:shield-alert', statusDot: setting.value.siteKey ? 'ok' : '' },
+  { key: 'security', label: t('catSecurity'), icon: 'lucide:shield-alert' },
   { key: 'oauth', label: t('catOauth'), icon: 'lucide:key-square' },
-  { key: 'automation', label: t('catAutomation'), icon: 'lucide:sparkles', statusDot: setting.value.aiCode === 0 ? 'ok' : '' },
+  { key: 'automation', label: t('catAutomation'), icon: 'lucide:sparkles' },
   { key: 'brand', label: t('catBrand'), icon: 'lucide:palette' },
   { key: 'openapi', label: t('catOpenApi'), icon: 'lucide:terminal' }
 ]);

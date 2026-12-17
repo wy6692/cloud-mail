@@ -32,6 +32,11 @@
   --cm-accent-soft: #eaf2f8;
   --cm-accent-border: #bfd6e7;
 
+  --cm-compose-bg: #1f567d;
+  --cm-compose-hover: #174260;
+  --cm-compose-border: #1a4a6c;
+  --cm-compose-text: #ffffff;
+
   --cm-stamp: #d4622a;
   --cm-stamp-hover: #b8511e;
   --cm-stamp-soft: #fdf1ea;
@@ -150,16 +155,21 @@
 
   /* 文字层级 */
   --cm-text-primary: #efede7;
-  --cm-text-secondary: #a8a49a;
-  --cm-text-muted: #78746c;
+  --cm-text-secondary: #b2aea4;
+  --cm-text-muted: #8b877e;
   --cm-text-inverse: #141412;
 
   /* 品牌功能色 (Dark 提亮保证对比度) */
-  --cm-accent: #5c9cc8;
-  --cm-accent-hover: #73afd8;
-  --cm-accent-active: #4787b3;
-  --cm-accent-soft: rgba(92, 156, 200, 0.15);
-  --cm-accent-border: rgba(92, 156, 200, 0.35);
+  --cm-accent: #68a4cf;
+  --cm-accent-hover: #7eb6df;
+  --cm-accent-active: #5390bc;
+  --cm-accent-soft: rgba(104, 164, 207, 0.14);
+  --cm-accent-border: rgba(104, 164, 207, 0.34);
+
+  --cm-compose-bg: #245377;
+  --cm-compose-hover: #2c628b;
+  --cm-compose-border: #356f9b;
+  --cm-compose-text: #f3f1eb;
 
   --cm-stamp: #e57d47;
   --cm-stamp-hover: #ee9262;

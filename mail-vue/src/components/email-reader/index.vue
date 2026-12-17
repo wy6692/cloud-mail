@@ -73,6 +73,16 @@
 
         <div class="toolbar-right">
           <el-tooltip
+            v-if="uiStore.dark && email.content"
+            :content="forceLightEmail ? $t('readerDarkMode') : $t('readerLightPaper')"
+            placement="bottom"
+          >
+            <button type="button" class="reader-btn" :class="{ 'is-active': forceLightEmail }" @click="forceLightEmail = !forceLightEmail">
+              <Icon :icon="forceLightEmail ? 'lucide:moon' : 'lucide:sun'" width="15" height="15" />
+            </button>
+          </el-tooltip>
+
+          <el-tooltip
             v-if="mode === 'pane'"
             :content="uiStore.readingExpanded ? $t('exitExpandRead') : $t('expandRead')"
             placement="bottom"
@@ -138,7 +148,7 @@
             <el-skeleton :rows="6" animated />
           </div>
           <div class="cm-content-frame" v-else>
-            <ShadowHtml v-if="email.content" class="shadow-html" :html="formatImage(email.content)" />
+            <ShadowHtml v-if="email.content" class="shadow-html" :html="formatImage(email.content)" :force-light="forceLightEmail" />
             <pre v-else class="plain-text">{{ email.text }}</pre>
           </div>
 
@@ -244,6 +254,7 @@ const emailStore = useEmailStore();
 const router = useRouter();
 
 const showPreview = ref(false);
+const forceLightEmail = ref(false);
 const srcList = reactive([]);
 let readRequesting = false;
 
@@ -623,6 +634,11 @@ function handleDelete() {
     color: var(--cm-stamp);
     background: var(--cm-stamp-soft);
   }
+
+  &.is-active {
+    color: var(--cm-accent);
+    background: var(--cm-accent-soft);
+  }
 }
 
 .cm-reader-scroll {
@@ -631,12 +647,11 @@ function handleDelete() {
 }
 
 .cm-reader-body {
-  max-width: 880px;
-  margin: 0 auto;
-  padding: 20px 28px 36px;
+  max-width: 960px;
+  padding: 24px 32px 44px;
 
   @media (max-width: 767px) {
-    padding: 14px 16px 28px;
+    padding: 16px 16px 28px;
   }
 }
 
@@ -778,8 +793,8 @@ function handleDelete() {
 }
 
 .meta-date {
-  font-size: 12px;
-  color: var(--cm-text-muted);
+  font-size: 12.5px;
+  color: var(--cm-text-secondary);
   white-space: nowrap;
 }
 

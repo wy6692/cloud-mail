@@ -254,26 +254,20 @@ function goSetting(tab) {
 }
 
 .state-dot {
-  width: 19px;
-  height: 19px;
-  border-radius: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 
   &.is-ready {
-    background: var(--cm-success-soft);
     color: var(--cm-success);
   }
 
   &.is-warn {
-    background: var(--cm-warning-soft);
     color: var(--cm-warning);
   }
 
   &.is-optional {
-    background: var(--cm-bg-hover);
     color: var(--cm-text-muted);
   }
 }

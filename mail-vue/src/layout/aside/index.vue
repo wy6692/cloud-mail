@@ -230,27 +230,23 @@
           <span>{{ $t('guideNav') }}</span>
         </button>
 
-        <button
-          type="button"
-          class="footer-btn"
-          :class="{ 'is-active': route.meta.name === 'setting' }"
-          @click="go('setting')"
-        >
-          <Icon icon="lucide:user-cog" width="15" height="15" />
-          <span>{{ $t('settings') }}</span>
-        </button>
-      </div>
-
-      <div class="footer-status-bar">
-        <div class="ws-indicator" :title="wsTooltip">
-          <span class="ws-dot" :class="wsDotClass" />
-          <span class="ws-text">{{ wsLabel }}</span>
-        </div>
-        <el-tooltip :content="uiStore.dark ? $t('lightTheme') : $t('darkTheme')" placement="top">
-          <button type="button" class="theme-toggle-btn" @click="uiStore.toggleDark()">
-            <Icon :icon="uiStore.dark ? 'lucide:sun' : 'lucide:moon'" width="14" height="14" />
+        <div class="footer-bottom-row">
+          <button
+            type="button"
+            class="footer-btn footer-btn--grow"
+            :class="{ 'is-active': route.meta.name === 'setting' }"
+            @click="go('setting')"
+          >
+            <Icon icon="lucide:settings" width="15" height="15" />
+            <span>{{ $t('settings') }}</span>
           </button>
-        </el-tooltip>
+
+          <el-tooltip :content="uiStore.dark ? $t('lightTheme') : $t('darkTheme')" placement="top">
+            <button type="button" class="theme-toggle-btn" @click="uiStore.toggleDark()">
+              <Icon :icon="uiStore.dark ? 'lucide:sun' : 'lucide:moon'" width="15" height="15" />
+            </button>
+          </el-tooltip>
+        </div>
       </div>
     </div>
   </aside>
@@ -264,7 +260,6 @@ import { Icon } from "@iconify/vue";
 import { useSettingStore } from "@/store/setting.js";
 import { useUiStore } from "@/store/ui.js";
 import { hasPerm } from "@/perm/perm.js";
-import { isAutoRefreshEnabled } from "@/websocket/client.js";
 import { useI18n } from "vue-i18n";
 import AccountPanel from "@/layout/account/index.vue";
 
@@ -297,23 +292,6 @@ const currentWorkspaceLabel = computed(() => {
 
 const showAccountSection = computed(() => {
   return hasPerm('account:query') && settingStore.settings.manyEmail === 0;
-});
-
-const autoRefreshOn = computed(() => isAutoRefreshEnabled(settingStore.settings.autoRefresh));
-
-const wsDotClass = computed(() => {
-  if (!autoRefreshOn.value) return 'is-off';
-  return uiStore.wsConnected ? 'is-online' : 'is-connecting';
-});
-
-const wsLabel = computed(() => {
-  if (!autoRefreshOn.value) return t('realtimeOff');
-  return uiStore.wsConnected ? t('realtimeOn') : t('realtimeConnecting');
-});
-
-const wsTooltip = computed(() => {
-  if (!autoRefreshOn.value) return t('realtimeOffTip');
-  return uiStore.wsConnected ? t('realtimeOnTip') : t('realtimeConnectingTip');
 });
 
 function isNavActive(routeName, mailboxParam) {
@@ -438,8 +416,8 @@ function switchWorkspace(target) {
   width: 100%;
   height: 36px;
   border-radius: var(--cm-radius-sm);
-  background: var(--cm-accent);
-  color: #ffffff;
+  background: var(--cm-compose-bg);
+  color: var(--cm-compose-text);
   font-size: 13.5px;
   font-weight: 500;
   display: inline-flex;
@@ -447,15 +425,11 @@ function switchWorkspace(target) {
   justify-content: center;
   gap: 8px;
   cursor: pointer;
-  box-shadow: var(--cm-shadow-xs);
-  transition: background-color var(--cm-duration) var(--cm-ease);
+  border: 1px solid var(--cm-compose-border);
+  transition: background-color var(--cm-duration) var(--cm-ease), border-color var(--cm-duration) var(--cm-ease);
 
   &:hover {
-    background: var(--cm-accent-hover);
-  }
-
-  &:active {
-    background: var(--cm-accent-active);
+    background: var(--cm-compose-hover);
   }
 }
 
@@ -611,43 +585,21 @@ function switchWorkspace(target) {
   }
 }
 
-.footer-status-bar {
+.footer-bottom-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 4px 10px 2px;
+  gap: 4px;
 }
 
-.ws-indicator {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11.5px;
-  color: var(--cm-text-muted);
-}
-
-.ws-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-
-  &.is-online {
-    background: var(--cm-success);
-  }
-
-  &.is-connecting {
-    background: var(--cm-warning);
-  }
-
-  &.is-off {
-    background: var(--cm-border-strong);
-  }
+.footer-btn--grow {
+  flex: 1;
 }
 
 .theme-toggle-btn {
-  width: 26px;
-  height: 26px;
-  border-radius: var(--cm-radius-xs);
+  width: 31px;
+  height: 31px;
+  flex-shrink: 0;
+  border-radius: var(--cm-radius-sm);
   display: inline-flex;
   align-items: center;
   justify-content: center;

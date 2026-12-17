@@ -593,5 +593,7 @@ const zh = {
     guideBindR2: 'R2 存储桶（持久化邮件附件、图片与背景）',
     guideBindAi: 'Workers AI（驱动入站邮件验证码提取）',
     guideBindEmail: 'Send Email 绑定（email 用于外发，forward 用于外部转发）',
+    readerDarkMode: '切换暗色阅读适配',
+    readerLightPaper: '使用白底原样查看邮件',
 }
 export default zh

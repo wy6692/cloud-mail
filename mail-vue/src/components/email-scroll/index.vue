@@ -1125,8 +1125,8 @@ function renderHighlight(value) {
   }
 
   &.is-selected {
-    background: var(--cm-accent-soft);
-    border-bottom-color: var(--cm-accent-border);
+    background: var(--cm-bg-active);
+    box-shadow: inset 2px 0 0 var(--cm-accent);
   }
 
   &.is-checked {

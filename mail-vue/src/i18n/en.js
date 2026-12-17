@@ -593,6 +593,8 @@ const en = {
     guideBindR2: 'R2 bucket (stores attachments, CID images and backgrounds)',
     guideBindAi: 'Workers AI (extracts verification codes automatically)',
     guideBindEmail: 'Send Email bindings (email for outbound, forward for external forwarding)',
+    readerDarkMode: 'Adaptive dark reading',
+    readerLightPaper: 'View with light paper background',
 }
 
 export default en

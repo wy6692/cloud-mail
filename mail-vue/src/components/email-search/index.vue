@@ -1,7 +1,7 @@
 <template>
   <div ref="searchRef" class="email-search">
     <div class="search-placeholder" @click="openSearch">
-      <Icon icon="bytesize:search" width="20" height="20"/>
+      <Icon icon="lucide:search" width="20" height="20"/>
       <span class="search-placeholder-text" :class="{ 'has-search-text': savedSearchSummary }" :title="savedSearchSummary">
         {{ savedSearchSummary || t('searchMail') }}
       </span>
@@ -14,7 +14,7 @@
       @click="openSearch"
     >
       <el-icon :size="20">
-        <Icon icon="bytesize:search"/>
+        <Icon icon="lucide:search"/>
       </el-icon>
     </el-button>
     <Transition name="search-panel-fade" @after-enter="focusInputOnDesktop">
@@ -282,50 +282,45 @@ onBeforeUnmount(() => {
 
 <style lang="scss" scoped>
 .email-search {
-  position: absolute;
-  left: -1;
-  top: 50%;
-  transform: translateY(-50%);
+  position: relative;
   z-index: 10;
-  width: min(450px, calc(100% - 20px));
-  height: 36px;
+  width: min(440px, calc(100% - 16px));
+  height: 32px;
   @media (max-width: 1080px) {
-    width: min(400px, calc(100% - 20px));
-  }
-}
-
-@media (min-width: 768px) {
-  .email-search.account-show {
-    left: 259px;
+    width: min(360px, calc(100% - 16px));
   }
 }
 
 .search-placeholder {
   width: 100%;
-  height: 36px;
-  border-radius: 6px;
+  height: 32px;
+  border-radius: var(--cm-radius-sm);
+  border: 1px solid var(--cm-border);
   box-sizing: border-box;
-}
-
-.search-placeholder {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 10px;
-  background: var(--el-fill-color-light);
-  color: var(--el-text-color-secondary);
+  padding: 0 11px;
+  background: var(--cm-bg-list);
+  color: var(--cm-text-muted);
   text-align: left;
   white-space: nowrap;
   cursor: text;
   position: relative;
   z-index: 0;
+  transition: border-color var(--cm-duration) var(--cm-ease), background-color var(--cm-duration) var(--cm-ease);
+
+  &:hover {
+    border-color: var(--cm-border-strong);
+    color: var(--cm-text-secondary);
+  }
 }
 
 .search-placeholder-text {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 15px;
+  font-size: 13px;
 }
 
 .search-placeholder-text.has-search-text {

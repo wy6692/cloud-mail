@@ -6,14 +6,6 @@
       </button>
       <div class="cm-header-title">
         <span class="title-text">{{ $t(route.meta.title) }}</span>
-        <span
-          v-if="showCurrentMailboxBadge"
-          class="mailbox-pill cm-mono"
-          :title="accountStore.currentAccount.email"
-          @click="copyEmail(accountStore.currentAccount.email)"
-        >
-          {{ accountStore.currentAccount.allReceive ? $t('allMailboxesBadge') : accountStore.currentAccount.email }}
-        </span>
       </div>
     </div>
 
