@@ -7,8 +7,9 @@
       :class="{ 'is-selected': uiStore.dark === option.dark }"
     >
       <span class="theme-preview" :class="{ 'preview-dark': option.dark }" aria-hidden="true">
-        <span class="preview-sidebar"><i/><i/><i/></span>
-        <span class="preview-main"><i/><i/><i/></span>
+        <span class="preview-sidebar"><i /><i /><i /></span>
+        <span class="preview-list"><i /><i /><i /></span>
+        <span class="preview-main"><i /><i /></span>
       </span>
       <span class="theme-caption">
         <span>{{ t(option.label) }}</span>
@@ -17,7 +18,7 @@
           :name="groupName"
           :value="option.dark"
           :checked="uiStore.dark === option.dark"
-          @change="changeDark(option.dark)"
+          @change="uiStore.setDark(option.dark)"
         >
       </span>
     </label>
@@ -25,88 +26,88 @@
 </template>
 
 <script setup>
-import {useId} from 'vue'
-import {useI18n} from 'vue-i18n'
-import {useUiStore} from '@/store/ui.js'
+import { useId } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useUiStore } from '@/store/ui.js';
 
-const {t} = useI18n()
-const uiStore = useUiStore()
-const groupName = useId()
+const { t } = useI18n();
+const uiStore = useUiStore();
+const groupName = useId();
 const themeOptions = [
-  {label: 'lightTheme', dark: false},
-  {label: 'darkTheme', dark: true},
-]
-
-function changeDark(nextIsDark) {
-  if (nextIsDark === uiStore.dark) return
-
-  const root = document.documentElement
-  root.classList.toggle('dark', nextIsDark)
-  const isMobile = !window.matchMedia("(pointer: fine) and (hover: hover)").matches
-  document.getElementById('theme-color-meta')?.setAttribute(
-    'content',
-    nextIsDark ? (isMobile ? '#141414' : '#000000') : (isMobile ? '#191A23' : '#F1F1F1')
-  )
-  uiStore.dark = nextIsDark
-}
+  { label: 'lightTheme', dark: false },
+  { label: 'darkTheme', dark: true },
+];
 </script>
 
 <style scoped lang="scss">
 .theme-options {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 180px));
-  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 190px));
+  gap: 14px;
   width: 100%;
-  max-width: 376px;
+  max-width: 400px;
 }
 
 .theme-card {
   min-width: 0;
   padding: 8px;
-  border: 1px solid var(--el-border-color);
-  border-radius: 8px;
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-md);
+  background: var(--cm-bg-list);
   cursor: pointer;
+  transition: border-color var(--cm-duration) var(--cm-ease);
 
   &:hover,
   &.is-selected {
-    border-color: var(--el-color-primary);
+    border-color: var(--cm-accent);
   }
 
   &.is-selected {
-    box-shadow: 0 0 0 1px var(--el-color-primary);
-  }
-
-  &:has(input:focus-visible) {
-    outline: 2px solid var(--el-color-primary);
-    outline-offset: 3px;
+    box-shadow: 0 0 0 1px var(--cm-accent);
   }
 }
 
 .theme-preview {
   display: flex;
-  aspect-ratio: 1.6;
+  aspect-ratio: 1.7;
   overflow: hidden;
-  border: 1px solid #dfe1e5;
-  border-radius: 4px;
+  border: 1px solid #e6e4de;
+  border-radius: 5px;
   background: #ffffff;
 
   i {
     display: block;
-    height: 6px;
+    height: 5px;
     border-radius: 2px;
-    background: #e2e4e8;
+    background: #e2dfd7;
   }
 
   .preview-sidebar {
     display: grid;
     align-content: start;
-    gap: 8px;
-    width: 28%;
-    padding: 12px 6px;
-    background: #f0f1f3;
+    gap: 6px;
+    width: 24%;
+    padding: 8px 5px;
+    background: #f4f3ef;
+    border-right: 1px solid #e6e4de;
 
     i:first-child {
-      background: #91caff;
+      background: #1f567d;
+    }
+  }
+
+  .preview-list {
+    display: grid;
+    align-content: start;
+    gap: 6px;
+    width: 30%;
+    padding: 8px 6px;
+    background: #fafaf8;
+    border-right: 1px solid #e6e4de;
+
+    i:first-child {
+      background: #d4622a;
+      width: 65%;
     }
   }
 
@@ -114,27 +115,37 @@ function changeDark(nextIsDark) {
     display: grid;
     flex: 1;
     align-content: start;
-    gap: 12px;
-    padding: 12px;
+    gap: 8px;
+    padding: 8px 8px;
 
     i:first-child {
-      width: 55%;
+      width: 60%;
     }
   }
 
   &.preview-dark {
-    background: #202124;
-    border-color: #45474b;
+    background: #21211e;
+    border-color: #2e2e29;
 
     i {
-      background: #505359;
+      background: #3d3c36;
     }
 
     .preview-sidebar {
-      background: #303236;
+      background: #161614;
+      border-right-color: #2e2e29;
 
       i:first-child {
-        background: #409eff;
+        background: #5c9cc8;
+      }
+    }
+
+    .preview-list {
+      background: #1c1c19;
+      border-right-color: #2e2e29;
+
+      i:first-child {
+        background: #e57d47;
       }
     }
   }
@@ -145,15 +156,13 @@ function changeDark(nextIsDark) {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  min-height: 32px;
-  padding-top: 4px;
-  font-size: 14px;
-  color: var(--el-text-color-primary);
+  padding-top: 7px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--cm-text-primary);
 
   input {
-    flex-shrink: 0;
-    margin: 0;
-    accent-color: var(--el-color-primary);
+    accent-color: var(--cm-accent);
     cursor: pointer;
   }
 }

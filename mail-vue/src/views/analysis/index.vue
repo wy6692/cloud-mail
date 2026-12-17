@@ -4,6 +4,7 @@
   </div>
   <el-scrollbar v-else class="analysis-scroll" style="height: 100%;">
     <div class="analysis" :key="boxKey">
+      <SetupChecklist />
       <div class="number">
         <div class="number-item">
           <div class="top">
@@ -128,6 +129,7 @@ import {analysisEcharts} from "@/request/analysis.js";
 import {useUiStore} from "@/store/ui.js";
 import {debounce} from "lodash-es";
 import loading from "@/components/loading/index.vue";
+import SetupChecklist from "@/components/setup-checklist/index.vue";
 import {useRoute} from "vue-router";
 import {useI18n} from 'vue-i18n';
 

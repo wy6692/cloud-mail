@@ -11,6 +11,11 @@ export const useUiStore = defineStore('ui', {
         previewData: {},
         key: 0,
         dark: false,
+        // Fastmail 风格阅读与工作区偏好
+        splitView: true,
+        density: 'comfortable', // 'comfortable' | 'compact'
+        readingExpanded: false,
+        wsConnected: false,
         asideCount: {
             email: 0,
             send: 0,
@@ -19,14 +24,26 @@ export const useUiStore = defineStore('ui', {
     }),
     actions: {
         showNotice() {
-            this.changeNotice ++
+            this.changeNotice++
         },
         previewNotice(data) {
             this.previewData = data
-            this.changePreview ++
+            this.changePreview++
+        },
+        setDark(nextIsDark) {
+            const val = Boolean(nextIsDark)
+            this.dark = val
+            document.documentElement.classList.toggle('dark', val)
+            document.getElementById('theme-color-meta')?.setAttribute(
+                'content',
+                val ? '#161614' : '#F4F3EF'
+            )
+        },
+        toggleDark() {
+            this.setDark(!this.dark)
         }
     },
     persist: {
-        pick: ['accountShow','dark'],
+        pick: ['accountShow', 'dark', 'splitView', 'density'],
     },
 })

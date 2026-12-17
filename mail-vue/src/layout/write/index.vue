@@ -1,20 +1,28 @@
 <template>
-  <div class="send" v-show="show">
-    <div class="write-box">
-      <div class="title">
+  <div class="send" :class="{ 'is-maximized': isMaximized, 'is-minimized': isMinimized }" v-show="show">
+    <div class="write-box" :class="{ 'is-maximized': isMaximized, 'is-minimized': isMinimized }">
+      <div class="title" @click="isMinimized && (isMinimized = false)">
         <div class="title-left">
           <span class="title-text">
-            <Icon icon="hugeicons:quill-write-01" width="28" height="28"/>
+            <Icon icon="lucide:pen-line" width="16" height="16"/>
           </span>
           <span class="sender">{{ $t('sender') }}:</span>
           <span class="sender-name">{{ form.name }}</span>
-          <span class="send-email"><{{ form.sendEmail }}></span>
+          <span class="send-email cm-mono">&lt;{{ form.sendEmail }}&gt;</span>
         </div>
-        <div @click="close" style="cursor: pointer;">
-          <Icon icon="material-symbols-light:close-rounded" width="22" height="22"/>
+        <div class="title-actions" @click.stop>
+          <button type="button" class="win-btn cm-desktop-win" @click="toggleMinimize" :title="isMinimized ? $t('restoreWindow') : $t('minimizeWindow')">
+            <Icon :icon="isMinimized ? 'lucide:chevron-up' : 'lucide:minus'" width="15" height="15"/>
+          </button>
+          <button type="button" class="win-btn cm-desktop-win" @click="toggleMaximize" :title="isMaximized ? $t('restoreWindow') : $t('maximizeWindow')">
+            <Icon :icon="isMaximized ? 'lucide:minimize-2' : 'lucide:maximize-2'" width="14" height="14"/>
+          </button>
+          <button type="button" class="win-btn" @click="close" :title="$t('close')">
+            <Icon icon="lucide:x" width="16" height="16"/>
+          </button>
         </div>
       </div>
-      <div class="container">
+      <div class="container" v-show="!isMinimized">
         <div class="address-fields">
           <el-input-tag  @add-tag="addTagChange" tag-type="primary" @input="value => updateSuggest('receive', value)" size="large" v-model="form.receiveEmail" >
             <template #prefix>
@@ -201,6 +209,18 @@ const accountStore = useAccountStore()
 const editor = ref({})
 const userStore = useUserStore();
 const show = ref(false);
+const isMinimized = ref(false);
+const isMaximized = ref(false);
+
+function toggleMinimize() {
+  isMinimized.value = !isMinimized.value;
+  if (isMinimized.value) isMaximized.value = false;
+}
+
+function toggleMaximize() {
+  isMaximized.value = !isMaximized.value;
+  if (isMaximized.value) isMinimized.value = false;
+}
 const percent = ref(0)
 let percentMessage = null
 let sending = false
@@ -807,70 +827,139 @@ function close() {
 <style scoped lang="scss">
 .send {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
+  inset: 0;
+  pointer-events: none;
+  z-index: 900;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 0 24px 0 24px;
+
+  &.is-maximized {
+    pointer-events: auto;
+    background: rgba(20, 19, 17, 0.36);
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  @media (max-width: 1024px) {
+    pointer-events: auto;
+    padding: 0;
+    align-items: stretch;
+    justify-content: stretch;
+  }
 
   .write-box {
-    background: var(--el-bg-color);
-    width: min(1367px, calc(100% - 80px));
-    box-shadow: var(--el-box-shadow-light);
-    border: 1px solid var(--el-border-color-light);
-    transition: var(--el-transition-duration);
-    padding: 15px;
-    border-radius: 8px;
+    pointer-events: auto;
+    background: var(--cm-bg-elevated);
+    width: min(680px, calc(100vw - 48px));
+    height: min(560px, calc(100vh - 76px));
+    box-shadow: var(--cm-shadow-lg);
+    border: 1px solid var(--cm-border-strong);
+    border-bottom: 0;
+    border-radius: var(--cm-radius-lg) var(--cm-radius-lg) 0 0;
+    transition: width 160ms var(--cm-ease), height 160ms var(--cm-ease);
+    padding: 0 14px 12px;
     display: grid;
     grid-template-rows: auto 1fr;
     overflow: hidden;
+
+    &.is-maximized {
+      width: min(1120px, calc(100vw - 64px));
+      height: min(780px, calc(100vh - 64px));
+      border-bottom: 1px solid var(--cm-border-strong);
+      border-radius: var(--cm-radius-lg);
+    }
+
+    &.is-minimized {
+      width: 340px;
+      height: 44px;
+      padding-bottom: 0;
+      grid-template-rows: 44px;
+    }
+
     @media (max-width: 1024px) {
       width: 100%;
       height: 100%;
       border-radius: 0;
       border: 0;
-      padding-top: 10px;
-    }
-
-    @media (min-width: 1025px) {
-      height: min(800px, calc(100vh - 60px));
+      padding: 0 12px 10px;
     }
 
     .title {
+      height: 44px;
       display: flex;
+      align-items: center;
       justify-content: space-between;
+      gap: 10px;
+      margin: 0 -14px;
+      padding: 0 12px 0 14px;
+      background: var(--cm-bg-sidebar);
+      border-bottom: 1px solid var(--cm-border);
+      cursor: default;
+
       .title-left {
         align-items: center;
-        display: grid;
-        grid-template-columns: auto auto auto 1fr;
+        display: flex;
+        min-width: 0;
+        flex: 1;
+        gap: 6px;
+        font-size: 13px;
       }
 
       .title-text {
+        color: var(--cm-accent);
+        display: inline-flex;
+        align-items: center;
       }
 
       .sender {
-        margin-left: 8px;
+        color: var(--cm-text-muted);
+        flex-shrink: 0;
       }
 
       .sender-name {
-        margin-left: 8px;
-        font-weight: bold;
+        font-weight: 600;
+        color: var(--cm-text-primary);
+        flex-shrink: 0;
       }
 
       .send-email {
-        color: #999896;
-        margin-left: 5px;
+        color: var(--cm-text-secondary);
+        font-size: 12px;
         white-space: nowrap;
         text-overflow: ellipsis;
         overflow: hidden;
       }
 
-
-      div {
+      .title-actions {
         display: flex;
         align-items: center;
+        gap: 2px;
+        flex-shrink: 0;
+      }
+
+      .win-btn {
+        width: 26px;
+        height: 26px;
+        border-radius: var(--cm-radius-xs);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--cm-text-secondary);
+        cursor: pointer;
+
+        &:hover {
+          background: var(--cm-bg-hover);
+          color: var(--cm-text-primary);
+        }
+      }
+
+      .cm-desktop-win {
+        @media (max-width: 1024px) {
+          display: none;
+        }
       }
     }
 

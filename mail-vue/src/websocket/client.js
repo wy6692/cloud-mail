@@ -212,6 +212,7 @@ export function createWsClient(scope) {
 
 	function setConnected(value) {
 		connected = value;
+		options?.onStatusChange?.(value);
 	}
 
 	// 重连后防抖补拉，避免漏掉断开窗口里的新信。

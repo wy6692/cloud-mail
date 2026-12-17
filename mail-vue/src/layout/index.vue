@@ -1,128 +1,112 @@
 <template>
-  <el-container class="layout">
-    <el-aside
-        class="aside"
-        :class="uiStore.asideShow ? 'aside-show' : 'el-aside-hide'">
-      <Aside />
-    </el-aside>
+  <div class="cm-app-shell">
     <div
-        :class="(uiStore.asideShow && isMobile)? 'overlay-show':'overlay-hide'"
-        @click="uiStore.asideShow = false"
-    ></div>
-    <el-container class="main-container">
-      <el-main>
-        <el-header>
-            <Header />
-        </el-header>
-        <Main />
-      </el-main>
-    </el-container>
-  </el-container>
-  <writer ref="writerRef" />
+      class="cm-aside-slot"
+      :class="{
+        'is-open': uiStore.asideShow,
+        'is-mobile': isMobile
+      }"
+    >
+      <Aside />
+    </div>
+
+    <div
+      v-if="uiStore.asideShow && isMobile"
+      class="cm-backdrop"
+      @click="uiStore.asideShow = false"
+    />
+
+    <div class="cm-workspace-column">
+      <Header />
+      <Main />
+    </div>
+
+    <writer ref="writerRef" />
+  </div>
 </template>
 
 <script setup>
-import Aside from '@/layout/aside/index.vue'
-import Header from '@/layout/header/index.vue'
-import Main from '@/layout/main/index.vue'
-import { ref, onMounted, onBeforeUnmount } from 'vue'
-import {useUiStore} from "@/store/ui.js";
-import writer from '@/layout/write/index.vue'
+import Aside from '@/layout/aside/index.vue';
+import Header from '@/layout/header/index.vue';
+import Main from '@/layout/main/index.vue';
+import writer from '@/layout/write/index.vue';
+import { ref, onMounted, onBeforeUnmount } from 'vue';
+import { useUiStore } from "@/store/ui.js";
 
 const uiStore = useUiStore();
-const writerRef = ref({})
-const isMobile = ref(window.innerWidth < 1025)
+const writerRef = ref(null);
+const isMobile = ref(window.innerWidth < 1025);
+
 const handleResize = () => {
-  isMobile.value = window.innerWidth < 1025
-  uiStore.asideShow = window.innerWidth > 1024;
-}
+  const nextMobile = window.innerWidth < 1025;
+  if (nextMobile !== isMobile.value) {
+    isMobile.value = nextMobile;
+    uiStore.asideShow = !nextMobile;
+  }
+};
 
 onMounted(() => {
-  uiStore.writerRef = writerRef
-
-  window.addEventListener('resize', handleResize)
-  handleResize()
-})
+  uiStore.writerRef = writerRef;
+  isMobile.value = window.innerWidth < 1025;
+  uiStore.asideShow = !isMobile.value;
+  window.addEventListener('resize', handleResize);
+});
 
 onBeforeUnmount(() => {
-  window.removeEventListener('resize', handleResize)
-})
+  window.removeEventListener('resize', handleResize);
+});
 </script>
 
 <style lang="scss" scoped>
-.el-aside-hide {
+.cm-app-shell {
   position: fixed;
-  left: 0;
+  inset: 0;
+  display: flex;
+  width: 100%;
   height: 100%;
-  z-index: 100;
-  transform: translateX(-100%);
-  transition: all 100ms ease;
+  overflow: hidden;
+  background: var(--cm-bg-list);
 }
 
-.aside-show {
-  -webkit-box-shadow: var(--aside-right-border);
-  box-shadow: var(--aside-right-border);
-  transform: translateX(0);
-  transition: all 100ms ease;
-  z-index: 101;
-  @media (max-width: 1025px) {
+.cm-aside-slot {
+  width: var(--cm-sidebar-w);
+  flex-shrink: 0;
+  height: 100%;
+  transition: width var(--cm-duration) var(--cm-ease), transform var(--cm-duration) var(--cm-ease);
+  overflow: hidden;
+  z-index: 110;
+
+  &:not(.is-open):not(.is-mobile) {
+    width: 0;
+  }
+
+  &.is-mobile {
     position: fixed;
     top: 0;
     left: 0;
-    z-index: 101;
-    height: 100%;
-    background: var(--el-bg-color);
+    width: var(--cm-sidebar-w);
+    transform: translateX(-100%);
+    box-shadow: var(--cm-shadow-lg);
+
+    &.is-open {
+      transform: translateX(0);
+    }
   }
 }
 
-.el-aside {
-  width: auto;
-  transition: all 100ms ease;
+.cm-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 19, 17, 0.42);
+  z-index: 100;
 }
 
-.layout {
+.cm-workspace-column {
+  flex: 1;
+  min-width: 0;
   height: 100%;
-  position: fixed;
-  width: 100%;
-  top: 0;
-  left: 0;
-  overflow: hidden;
-}
-
-.main-container {
-  min-height: 100%;
-  background: var(--el-bg-color);
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-}
-
-.el-main {
-  padding: 0;
-}
-
-.el-header {
-  background: var(--el-bg-color);
-  border-bottom: solid 1px var(--el-border-color);
-  padding: 0 0 0 0;
-  @media (max-width: 767px) {
-    height: 50px;
-  }
-}
-
-.overlay-show {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  background: rgba(0, 0, 0, 0.4);
-  z-index: 99;
-  transition: all 0.3s;
-}
-
-.overlay-hide {
   display: flex;
-  pointer-events: none;
-  opacity: 0;
+  flex-direction: column;
+  overflow: hidden;
 }
 </style>

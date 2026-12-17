@@ -51,6 +51,16 @@ const routes = [
                     menu: true
                 }
             },
+            {
+                path: '/guide',
+                name: 'guide',
+                component: () => import('@/views/guide/index.vue'),
+                meta: {
+                    title: 'guideNav',
+                    name: 'guide',
+                    menu: true
+                }
+            },
         ]
 
     },
@@ -162,14 +172,6 @@ router.afterEach((to) => {
     }
 
     const uiStore = useUiStore()
-    if (to.meta.menu) {
-        if (['content', 'email', 'send'].includes(to.meta.name)) {
-            uiStore.accountShow = window.innerWidth > 767;
-        } else {
-            uiStore.accountShow = false
-        }
-    }
-
     if (window.innerWidth < 1025) {
         uiStore.asideShow = false
     }
