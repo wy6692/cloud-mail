@@ -1,248 +1,113 @@
 /* ==========================================================================
-   FousMail Design Tokens — "Warm Slate & Ink"
-   克制、高信息密度、耐看的现代邮局视觉体系（浅色 / 暗色双主题）
+   FousMail Design Tokens — Editorial Warm Ink & Terracotta (Ant Design Vue 4)
    ========================================================================== */
 
 :root {
-  /* 表面色层次 (Light) */
   --cm-bg-sidebar: #f4f3ef;
   --cm-bg-list: #fafaf8;
   --cm-bg-surface: #ffffff;
   --cm-bg-subtle: #f1efe9;
   --cm-bg-hover: #eceae3;
-  --cm-bg-active: #e4e2d9;
+  --cm-bg-active: #e6e3da;
   --cm-bg-elevated: #ffffff;
-  --cm-bg-input: #ffffff;
 
-  /* 边框与分割线 */
-  --cm-border: #e6e4de;
+  --cm-border: #e3e1da;
   --cm-border-subtle: #efede8;
-  --cm-border-strong: #d3d0c7;
+  --cm-border-strong: #cfccc3;
 
-  /* 文字层级 */
   --cm-text-primary: #1c1b18;
   --cm-text-secondary: #5c5a54;
   --cm-text-muted: #8a877f;
-  --cm-text-inverse: #ffffff;
 
-  /* 品牌功能色：邮戳靛蓝 (主色) + 陶土橙 (点缀/未读/验证码/星标) */
-  --cm-accent: #1f567d;
-  --cm-accent-hover: #174260;
-  --cm-accent-active: #12344d;
-  --cm-accent-soft: #eaf2f8;
-  --cm-accent-border: #bfd6e7;
+  /* 暖陶土赤褐主强调色（彻底去除冰冷蓝） */
+  --cm-accent: #c2592b;
+  --cm-accent-hover: #a64920;
+  --cm-accent-soft: #faf0eb;
+  --cm-accent-border: #ebc7b5;
 
-  --cm-compose-bg: #1f567d;
-  --cm-compose-hover: #174260;
-  --cm-compose-border: #1a4a6c;
-  --cm-compose-text: #ffffff;
+  /* 中性暖墨强调（用于导航激活、头像与中性高对比标签） */
+  --cm-ink: #1c1b18;
+  --cm-ink-contrast: #fafaf8;
 
-  --cm-stamp: #d4622a;
-  --cm-stamp-hover: #b8511e;
-  --cm-stamp-soft: #fdf1ea;
-  --cm-stamp-border: #f3ccb6;
+  /* 邮戳暖橙（未读条、星标、验证码） */
+  --cm-stamp: #c85a28;
+  --cm-stamp-hover: #ab491d;
+  --cm-stamp-soft: #fbf1ec;
+  --cm-stamp-border: #f0cab7;
 
-  /* 语义状态色 */
   --cm-success: #2a7b58;
   --cm-success-soft: #eaf5ef;
   --cm-warning: #bd7b14;
   --cm-warning-soft: #fdf5e6;
   --cm-danger: #c73a3a;
   --cm-danger-soft: #fdeeee;
-  --cm-info: #4b6584;
-  --cm-info-soft: #eef2f6;
 
-  /* 阴影（极克制，仅用于浮层与弹窗） */
   --cm-shadow-xs: 0 1px 2px rgba(28, 27, 24, 0.04);
-  --cm-shadow-sm: 0 2px 8px rgba(28, 27, 24, 0.06), 0 1px 2px rgba(28, 27, 24, 0.04);
-  --cm-shadow-md: 0 8px 24px rgba(28, 27, 24, 0.1), 0 2px 6px rgba(28, 27, 24, 0.05);
-  --cm-shadow-lg: 0 16px 40px rgba(28, 27, 24, 0.14), 0 4px 12px rgba(28, 27, 24, 0.06);
+  --cm-shadow-sm: 0 2px 8px rgba(28, 27, 24, 0.06);
+  --cm-shadow-md: 0 8px 24px rgba(28, 27, 24, 0.1);
+  --cm-shadow-lg: 0 16px 40px rgba(28, 27, 24, 0.14);
 
-  /* 排版 */
   --cm-font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", sans-serif;
   --cm-font-mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
 
-  /* 圆角与尺寸 */
   --cm-radius-xs: 4px;
   --cm-radius-sm: 6px;
   --cm-radius-md: 8px;
   --cm-radius-lg: 12px;
-  --cm-sidebar-w: 248px;
+  --cm-sidebar-w: 244px;
   --cm-header-h: 52px;
   --cm-list-w: 368px;
 
-  /* 动效 */
   --cm-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --cm-duration: 150ms;
-
-  /* Element Plus 主题变量映射 */
-  --el-color-primary: var(--cm-accent);
-  --el-color-primary-dark-2: var(--cm-accent-hover);
-  --el-color-primary-light-3: #467aa0;
-  --el-color-primary-light-5: #77a1c0;
-  --el-color-primary-light-7: #aac6dc;
-  --el-color-primary-light-8: #c6daea;
-  --el-color-primary-light-9: var(--cm-accent-soft);
-
-  --el-color-success: var(--cm-success);
-  --el-color-warning: var(--cm-warning);
-  --el-color-danger: var(--cm-danger);
-  --el-color-error: var(--cm-danger);
-
-  --el-bg-color: var(--cm-bg-surface);
-  --el-bg-color-page: var(--cm-bg-list);
-  --el-bg-color-overlay: var(--cm-bg-elevated);
-  --el-fill-color-blank: var(--cm-bg-surface);
-  --el-fill-color-light: var(--cm-bg-subtle);
-  --el-fill-color-lighter: var(--cm-bg-list);
-  --el-fill-color: var(--cm-bg-hover);
-
-  --el-text-color-primary: var(--cm-text-primary);
-  --el-text-color-regular: var(--cm-text-primary);
-  --el-text-color-secondary: var(--cm-text-secondary);
-  --el-text-color-placeholder: var(--cm-text-muted);
-
-  --el-border-color: var(--cm-border);
-  --el-border-color-light: var(--cm-border);
-  --el-border-color-lighter: var(--cm-border-subtle);
-  --el-border-color-hover: var(--cm-border-strong);
-  --el-border-radius-base: var(--cm-radius-sm);
-
-  /* 兼容旧页面变量（保证未改造页面过渡期无破损） */
-  --extra-light-fill: var(--cm-bg-list);
-  --settings-page-background: var(--cm-bg-list);
-  --light-ill: var(--cm-bg-subtle);
-  --light-border: var(--cm-border);
-  --header-actions-border: inset 0 -1px 0 0 var(--cm-border);
-  --aside-backgound: var(--cm-bg-sidebar);
-  --aside-menu-active-background: var(--cm-bg-active);
-  --loadding-background: rgba(250, 250, 248, 0.82);
-  --dark-border: var(--cm-border-strong);
-  --base-fill: var(--cm-bg-hover);
-  --regular-text-color: var(--cm-text-secondary);
-  --light-border-color: var(--cm-border);
-  --aside-right-border: 1px 0 0 var(--cm-border);
-  --choose-account-background: var(--cm-accent-soft);
-  --email-scroll-content-color: var(--cm-text-muted);
-  --search-hit-background: #fbe4b4;
-  --email-hover-background: var(--cm-bg-hover);
-  --email-right-click-background: var(--cm-stamp-soft);
-  --login-border: 1px solid var(--cm-border);
-  --form-desc-color: var(--cm-text-secondary);
-  --login-switch-color: var(--cm-accent);
+  --search-hit-background: #f5dfb8;
   --scrollbar-track-color: #c8c5bc;
-  --base-border-color: var(--cm-border);
-  --secondary-text-color: var(--cm-text-muted);
-  --message-block-color: transparent;
-  --loading-hide-transition: all 180ms ease;
+  --loadding-background: rgba(250, 250, 248, 0.72);
 }
 
 .dark {
-  /* 表面色层次 (Dark — 温润石墨炭，拒绝刺眼纯黑) */
   --cm-bg-sidebar: #161614;
   --cm-bg-list: #1c1c19;
   --cm-bg-surface: #21211e;
-  --cm-bg-subtle: #272724;
-  --cm-bg-hover: #2c2b27;
+  --cm-bg-subtle: #272723;
+  --cm-bg-hover: #2d2c28;
   --cm-bg-active: #34332e;
-  --cm-bg-elevated: #262622;
-  --cm-bg-input: #1b1b18;
+  --cm-bg-elevated: #282824;
 
-  /* 边框与分割线 */
-  --cm-border: #2e2e29;
-  --cm-border-subtle: #262622;
-  --cm-border-strong: #42413b;
+  --cm-border: #32312c;
+  --cm-border-subtle: #282723;
+  --cm-border-strong: #494841;
 
-  /* 文字层级 */
   --cm-text-primary: #efede7;
   --cm-text-secondary: #b2aea4;
   --cm-text-muted: #8b877e;
-  --cm-text-inverse: #141412;
 
-  /* 品牌功能色 (Dark 提亮保证对比度) */
-  --cm-accent: #68a4cf;
-  --cm-accent-hover: #7eb6df;
-  --cm-accent-active: #5390bc;
-  --cm-accent-soft: rgba(104, 164, 207, 0.14);
-  --cm-accent-border: rgba(104, 164, 207, 0.34);
+  --cm-accent: #d46d3e;
+  --cm-accent-hover: #e27f52;
+  --cm-accent-soft: rgba(212, 109, 62, 0.15);
+  --cm-accent-border: rgba(212, 109, 62, 0.34);
 
-  --cm-compose-bg: #245377;
-  --cm-compose-hover: #2c628b;
-  --cm-compose-border: #356f9b;
-  --cm-compose-text: #f3f1eb;
+  --cm-ink: #ebe7de;
+  --cm-ink-contrast: #181715;
 
-  --cm-stamp: #e57d47;
-  --cm-stamp-hover: #ee9262;
-  --cm-stamp-soft: rgba(229, 125, 71, 0.15);
-  --cm-stamp-border: rgba(229, 125, 71, 0.35);
+  --cm-stamp: #df7545;
+  --cm-stamp-hover: #eb895c;
+  --cm-stamp-soft: rgba(223, 117, 69, 0.15);
+  --cm-stamp-border: rgba(223, 117, 69, 0.34);
 
-  /* 语义状态色 */
   --cm-success: #4baa7f;
   --cm-success-soft: rgba(75, 170, 127, 0.15);
   --cm-warning: #e0a03e;
   --cm-warning-soft: rgba(224, 160, 62, 0.15);
   --cm-danger: #e26060;
   --cm-danger-soft: rgba(226, 96, 96, 0.15);
-  --cm-info: #8aa3bd;
-  --cm-info-soft: rgba(138, 163, 189, 0.15);
 
-  /* 阴影 */
   --cm-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
   --cm-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
   --cm-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
   --cm-shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.55);
 
-  /* Element Plus Dark 覆盖 */
-  --el-color-primary: var(--cm-accent);
-  --el-color-primary-dark-2: var(--cm-accent-hover);
-  --el-color-primary-light-3: #4a82a9;
-  --el-color-primary-light-5: #3a6482;
-  --el-color-primary-light-7: #2c495e;
-  --el-color-primary-light-8: #243b4c;
-  --el-color-primary-light-9: var(--cm-accent-soft);
-
-  --el-bg-color: var(--cm-bg-surface);
-  --el-bg-color-page: var(--cm-bg-list);
-  --el-bg-color-overlay: var(--cm-bg-elevated);
-  --el-fill-color-blank: var(--cm-bg-input);
-  --el-fill-color-light: var(--cm-bg-subtle);
-  --el-fill-color-lighter: var(--cm-bg-list);
-  --el-fill-color: var(--cm-bg-hover);
-
-  --el-text-color-primary: var(--cm-text-primary);
-  --el-text-color-regular: var(--cm-text-primary);
-  --el-text-color-secondary: var(--cm-text-secondary);
-  --el-text-color-placeholder: var(--cm-text-muted);
-
-  --el-border-color: var(--cm-border) !important;
-  --el-border-color-light: var(--cm-border);
-  --el-border-color-lighter: var(--cm-border-subtle);
-  --el-border-color-hover: var(--cm-border-strong);
-
-  /* 兼容旧页面变量 */
-  --extra-light-fill: var(--cm-bg-list);
-  --settings-page-background: var(--cm-bg-list);
-  --light-ill: var(--cm-bg-subtle);
-  --light-border: var(--cm-border);
-  --header-actions-border: inset 0 -1px 0 0 var(--cm-border);
-  --aside-backgound: var(--cm-bg-sidebar);
-  --aside-menu-active-background: var(--cm-bg-active);
-  --loadding-background: rgba(22, 22, 20, 0.72);
-  --dark-border: var(--cm-border-strong);
-  --base-fill: var(--cm-bg-hover);
-  --regular-text-color: var(--cm-text-secondary);
-  --light-border-color: var(--cm-border);
-  --aside-right-border: 1px 0 0 var(--cm-border);
-  --choose-account-background: var(--cm-accent-soft);
-  --email-scroll-content-color: var(--cm-text-muted);
   --search-hit-background: #6d5318;
-  --email-hover-background: var(--cm-bg-hover);
-  --email-right-click-background: var(--cm-stamp-soft);
-  --login-border: 1px solid var(--cm-border);
-  --form-desc-color: var(--cm-text-secondary);
-  --login-switch-color: var(--cm-accent);
   --scrollbar-track-color: #4c4b45;
-  --base-border-color: var(--cm-border);
-  --secondary-text-color: var(--cm-text-muted);
-  --message-block-color: rgba(20, 20, 18, 0.25);
+  --loadding-background: rgba(22, 22, 20, 0.72);
 }

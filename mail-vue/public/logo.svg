@@ -1,12 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
-  <!-- FousMail Brand Mark: 邮戳靛蓝底板 + 折纸信封构成几何 F + 陶土橙邮戳点缀 -->
-  <rect x="24" y="24" width="464" height="464" rx="112" fill="#1F567D"/>
-  <!-- 顶部信封折页（F 的上横） -->
+  <rect x="24" y="24" width="464" height="464" rx="112" fill="#1C1B18"/>
   <path d="M148 144H364L324 202H148V144Z" fill="#FAFAF8"/>
-  <!-- 左侧信纸主干（F 的竖干，底部微斜切呼应折纸感） -->
   <path d="M148 144H212V372L148 344V144Z" fill="#FAFAF8"/>
-  <!-- 中部信封折翼（F 的中横） -->
   <path d="M148 242H316L284 294H148V242Z" fill="#FAFAF8" fill-opacity="0.92"/>
-  <!-- 右下陶土橙邮戳标记（呼应未读提示与实体邮票） -->
-  <rect x="306" y="304" width="64" height="64" rx="18" fill="#D4622A"/>
+  <rect x="306" y="304" width="64" height="64" rx="18" fill="#C85A28"/>
 </svg>

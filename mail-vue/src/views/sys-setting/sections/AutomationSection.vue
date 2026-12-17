@@ -6,25 +6,29 @@
       </div>
 
       <SettingRow :title="$t('enableAiCode')" :desc="$t('enableAiCodeDesc')">
-        <el-switch
-          v-model="setting.aiCode"
-          :active-value="0"
-          :inactive-value="1"
-          :before-change="beforeChange"
+        <a-switch
+          v-model:checked="setting.aiCode"
+          :checked-value="0"
+          :un-checked-value="1"
+          :disabled="saving"
           @change="change"
         />
       </SettingRow>
 
       <SettingRow :title="$t('aiCodeFilterLabel')" stacked>
-        <el-input-tag
-          v-model="aiCodeFilter"
+        <a-select
+          v-model:value="aiCodeFilter"
+          mode="tags"
+          :open="false"
+          :token-separators="[',', '，']"
           placeholder="newsletter@example.com"
-          @add-tag="aiCodeFilterAddTag"
+          style="width: 100%"
+          @change="sanitizeAiFilter"
         />
       </SettingRow>
 
       <div class="sec-card-footer">
-        <el-button type="primary" :loading="saving" @click="saveAiFilter">{{ $t('save') }}</el-button>
+        <a-button type="primary" :loading="saving" @click="saveAiFilter">{{ $t('save') }}</a-button>
       </div>
     </div>
 
@@ -34,80 +38,84 @@
       </div>
 
       <SettingRow :title="$t('autoCleanDaysLabel')" :desc="$t('autoCleanDaysDesc')">
-        <el-input-number v-model="autoCleanDays" :min="0" :max="3650" />
+        <a-input-number v-model:value="autoCleanDays" :min="0" :max="3650" style="width: 112px" />
       </SettingRow>
 
       <SettingRow :title="$t('autoCleanExcludeLabel')" stacked>
-        <el-input-tag
-          v-model="autoCleanExclude"
+        <a-select
+          v-model:value="autoCleanExclude"
+          mode="tags"
+          :open="false"
+          :token-separators="[',', '，']"
           placeholder="admin@example.com"
-          @add-tag="autoCleanExcludeAddTag"
+          style="width: 100%"
+          @change="sanitizeCleanExclude"
         />
       </SettingRow>
 
       <div class="sec-card-footer">
-        <el-button type="primary" :loading="saving" @click="saveAutoClean">{{ $t('save') }}</el-button>
+        <a-button type="primary" :loading="saving" @click="saveAutoClean">{{ $t('save') }}</a-button>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, watch } from 'vue';
-import { isDomain, isEmail } from '@/utils/verify-utils.js';
-import SettingRow from '../components/SettingRow.vue';
+import { ref, watch } from 'vue'
+import { isDomain, isEmail } from '@/utils/verify-utils.js'
+import SettingRow from '../components/SettingRow.vue'
 
 const props = defineProps({
   setting: { type: Object, required: true },
   saving: { type: Boolean, default: false },
-  beforeChange: { type: Function, required: true },
   change: { type: Function, required: true },
-  editSetting: { type: Function, required: true }
-});
+  editSetting: { type: Function, required: true },
+})
 
-const aiCodeFilter = ref([]);
-const autoCleanDays = ref(0);
-const autoCleanExclude = ref([]);
+const aiCodeFilter = ref([])
+const autoCleanDays = ref(0)
+const autoCleanExclude = ref([])
 
 watch(
   () => props.setting,
   (s) => {
-    aiCodeFilter.value = s.aiCodeFilter ? s.aiCodeFilter.split(',').filter(Boolean) : [];
-    autoCleanDays.value = s.autoCleanDays ?? 0;
-    autoCleanExclude.value = s.autoCleanExclude ? s.autoCleanExclude.split(',').filter(Boolean) : [];
+    aiCodeFilter.value = s.aiCodeFilter ? s.aiCodeFilter.split(',').filter(Boolean) : []
+    autoCleanDays.value = s.autoCleanDays ?? 0
+    autoCleanExclude.value = s.autoCleanExclude ? s.autoCleanExclude.split(',').filter(Boolean) : []
   },
   { immediate: true, deep: true }
-);
+)
 
-function aiCodeFilterAddTag(val) {
-  const list = Array.from(new Set(val.split(/[,，]/).map(i => i.trim()).filter(Boolean)));
-  aiCodeFilter.value.pop();
-  list.forEach(item => {
-    if ((isEmail(item) || isDomain(item)) && !aiCodeFilter.value.includes(item)) {
-      aiCodeFilter.value.push(item);
-    }
-  });
+function sanitizeAiFilter(list) {
+  const valid = []
+  for (const raw of list || []) {
+    const item = String(raw).trim()
+    if ((isEmail(item) || isDomain(item)) && !valid.includes(item)) valid.push(item)
+  }
+  aiCodeFilter.value = valid
 }
 
-function autoCleanExcludeAddTag(val) {
-  const list = Array.from(new Set(val.split(/[,，]/).map(i => i.trim()).filter(Boolean)));
-  autoCleanExclude.value.pop();
-  list.forEach(item => {
-    if (isEmail(item) && !autoCleanExclude.value.includes(item)) {
-      autoCleanExclude.value.push(item);
-    }
-  });
+function sanitizeCleanExclude(list) {
+  const valid = []
+  for (const raw of list || []) {
+    const item = String(raw).trim()
+    if (isEmail(item) && !valid.includes(item)) valid.push(item)
+  }
+  autoCleanExclude.value = valid
 }
 
 function saveAiFilter() {
-  props.editSetting({ aiCodeFilter: aiCodeFilter.value.join(',') }, true);
+  props.editSetting({ aiCodeFilter: aiCodeFilter.value.join(',') }, true)
 }
 
 function saveAutoClean() {
-  props.editSetting({
-    autoCleanDays: autoCleanDays.value,
-    autoCleanExclude: autoCleanExclude.value.join(',')
-  }, true);
+  props.editSetting(
+    {
+      autoCleanDays: autoCleanDays.value,
+      autoCleanExclude: autoCleanExclude.value.join(','),
+    },
+    true
+  )
 }
 </script>
 

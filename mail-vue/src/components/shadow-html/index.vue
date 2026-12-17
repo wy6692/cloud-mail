@@ -53,7 +53,7 @@ function buildHostCss(isDark) {
 
       a {
         text-decoration: none;
-        color: #79B4DF;
+        color: #E08458;
       }
 
       a:hover {
@@ -137,7 +137,7 @@ function buildHostCss(isDark) {
 
     a {
       text-decoration: none;
-      color: #1F567D;
+      color: #B54F24;
     }
 
     a:hover {

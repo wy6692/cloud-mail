@@ -1,9 +1,6 @@
 @import './styles/tokens.scss';
-@import './styles/element-overrides.scss';
 
 * {
-  margin: 0;
-  padding: 0;
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
   scrollbar-width: thin;
@@ -13,6 +10,8 @@
 html,
 body,
 #app {
+  margin: 0;
+  padding: 0;
   width: 100%;
   height: 100%;
 }
@@ -28,42 +27,121 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+:root {
+  color-scheme: light;
+}
+
+.dark {
+  color-scheme: dark;
+}
+
+:where(button) {
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: transparent;
+  background-image: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  line-height: inherit;
+  outline: none;
+}
+
 ul,
 ol {
   list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
-img {
-  max-width: 100%;
-  height: auto;
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p,
+pre,
+dl,
+dd,
+figure,
+blockquote {
+  margin: 0;
+}
+
+/* ==========================================================================
+   Global Icon & Ant Design Vue 4 Optical Alignment
+   ========================================================================== */
+
+:where(svg.lucide) {
   display: block;
+  flex-shrink: 0;
 }
 
-button,
-input,
-select,
-textarea {
-  font-family: inherit;
-  font-size: inherit;
-  outline: none;
-  border: none;
-  background: none;
+.ant-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
 }
 
-button {
-  color: inherit;
+.ant-btn.ant-btn-block {
+  display: flex;
 }
 
-*:focus {
-  outline: none;
+.ant-btn.ant-btn-icon-only {
+  gap: 0;
 }
 
-*:focus-visible {
-  outline: 2px solid var(--cm-accent);
-  outline-offset: 1px;
+.ant-btn > svg.lucide + span,
+.ant-btn > span + svg.lucide,
+.ant-btn > .anticon + span {
+  margin-inline-start: 0 !important;
 }
 
-/* 等宽数据工具类：邮箱地址、验证码、Token、时间 */
+.ant-btn > span {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+}
+
+.ant-checkbox-wrapper {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+}
+
+.ant-checkbox {
+  top: 0 !important;
+  align-self: center;
+}
+
+.ant-input-prefix,
+.ant-input-suffix {
+  display: inline-flex;
+  align-items: center;
+}
+
+.ant-dropdown-menu .ant-dropdown-menu-title-content,
+.ant-menu .ant-menu-title-content {
+  display: inline-flex;
+  align-items: center;
+}
+
+.ant-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ant-radio-button-wrapper > span:last-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .cm-mono {
   font-family: var(--cm-font-mono);
   font-variant-numeric: tabular-nums;
@@ -73,48 +151,11 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
-.message-bottom {
-  top: auto !important;
-  bottom: 20px !important;
-
-  .el-icon {
-    display: none !important;
-  }
+#nprogress .bar {
+  background: var(--cm-accent) !important;
+  height: 2px !important;
 }
 
-.el-input {
-  --el-input-text-color: var(--cm-text-primary) !important;
-}
-
-/* TinyMCE 暗色与对话框适配 */
-.tox .tox-dialog__iframe.tox-dialog__iframe--opaque {
-  background-color: var(--cm-bg-surface) !important;
-}
-
-.tox .tox-dialog--width-lg {
-  height: 850px !important;
-}
-
-@media (max-width: 1024px) {
-  .tox .tox-dialog--width-lg {
-    height: calc(100% - 40px) !important;
-  }
-}
-
-.tox .tox-dialog__body-content {
-  overflow: initial !important;
-  max-height: min(850px, calc(100vh - 110px)) !important;
-  height: auto !important;
-  flex-basis: auto !important;
-}
-
-@media (max-width: 1024px) {
-  .tox .tox-dialog__body-content {
-    box-sizing: initial !important;
-    max-height: min(850px, calc(100% - 40px)) !important;
-  }
-}
-
-.tox .tox-collection--grid .tox-collection__group {
-  max-height: 220px !important;
+#nprogress .peg {
+  box-shadow: 0 0 8px var(--cm-accent), 0 0 4px var(--cm-accent) !important;
 }

@@ -1,15 +1,17 @@
 <template>
-<div class="box-404">
-  <el-empty :image-size="isPhone ? 120 : 0" class="empty" :description="$t('error404')" >
-    <el-button  type="primary" @click="router.replace({name: 'layout'})">{{$t('home')}}</el-button>
-  </el-empty>
-</div>
+  <div class="box-404">
+    <a-result status="404" title="404" :sub-title="$t('error404')">
+      <template #extra>
+        <a-button type="primary" @click="router.replace({ name: 'layout' })">
+          {{ $t('home') }}
+        </a-button>
+      </template>
+    </a-result>
+  </div>
 </template>
 
-<script lang="js" setup>
-import router from "@/router/index.js";
-
-let isPhone = window.innerWidth < 1025
+<script setup>
+import router from '@/router/index.js'
 </script>
 
 <style scoped lang="scss">
@@ -19,5 +21,6 @@ let isPhone = window.innerWidth < 1025
   justify-content: center;
   width: 100%;
   height: 100%;
+  background: var(--cm-bg-list);
 }
 </style>

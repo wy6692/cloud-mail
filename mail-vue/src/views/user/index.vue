@@ -1,383 +1,404 @@
 <template>
-  <div class="user-box">
-    <div class="header-actions">
-      <Icon class="icon" icon="lucide:plus" width="18" height="18" @click="openAdd"/>
-      <div class="search">
-        <el-input
-            v-model="params.email"
-            class="search-input"
-            :placeholder="$t('searchByEmail')"
-        >
-        </el-input>
-      </div>
-      <el-select v-model="params.status" placeholder="Select" class="status-select"
-                 :style="`width: ${locale === 'en' ? 95 : 80 }px`">
-        <el-option :key="-1" :label="$t('all')" :value="-1"/>
-        <el-option :key="0" :label="$t('active')" :value="0"/>
-        <el-option :key="1" :label="$t('banned')" :value="1"/>
-        <el-option :key="-2" :label="$t('deleted')" :value="-2"/>
-      </el-select>
-      <Icon class="icon" icon="lucide:search" @click="search" width="20" height="20"/>
-      <Icon class="icon" @click="changeTimeSort" icon="lucide:arrow-down-wide-narrow"
-            v-if="params.timeSort === 1" width="28" height="28"/>
-      <Icon class="icon" @click="changeTimeSort" icon="lucide:arrow-up-narrow-wide" v-else width="28"
-            height="28"/>
-      <Icon class="icon" icon="lucide:refresh-cw" width="18" height="18" @click="refresh"/>
-      <Icon class="icon" icon="lucide:trash-2" width="16" height="16" @click="delUser"/>
-    </div>
-    <el-scrollbar ref="scrollbarRef" class="scrollbar">
-      <div>
-        <div class="loading" :class="tableLoading ? 'loading-show' : 'loading-hide'"
-             :style="first ? 'background: transparent' : ''">
-          <loading/>
-        </div>
-        <el-table
-            @filter-change="tableFilter"
-            :empty-text="first ? '' : null"
-            :data="users"
-            :preserve-expanded-content="preserveExpanded"
-            style="width: 100%;"
-            ref="tableRef"
-            @cell-contextmenu="handleContextmenu"
-            :cell-class-name="cellClassName"
-        >
-          <el-table-column :width="expandWidth" type="selection" :selectable="row => row.type !== 0" />
-          <el-table-column show-overflow-tooltip :tooltip-formatter="tableRowFormatter" :label="$t('tabEmailAddress')"
-                           :min-width="emailWidth">
-            <template #default="props">
-              <div style="display: flex;gap: 5px;align-items: center">
-                <div class="email-row">{{ props.row.email }}</div>
-                <template v-if="oauthPlatform(props.row)">
-                  <el-avatar v-if="oauthPlatform(props.row).iconType === 'image'"
-                             :src="oauthPlatform(props.row).icon"
-                             :size="16"
-                             class="oauth-platform-icon"/>
-                  <Icon v-else
-                        :icon="oauthPlatform(props.row).icon"
-                        width="16"
-                        height="16"
-                        class="oauth-platform-icon"/>
-                </template>
-              </div>
-            </template>
-          </el-table-column>
-          <el-table-column :formatter="formatterReceive" label-class-name="receive" column-key="receive"
-                           :filtered-value="filteredValue" :filters="filters" :width="receiveWidth"
-                           :label="$t('tabReceived')"
-                           prop="receiveEmailCount"/>
-          <el-table-column :formatter="formatterSend" label-class-name="send" column-key="send"
-                           :filtered-value="filteredValue" :filters="filters" v-if="sendNumShow" :label="$t('tabSent')"
-                           prop="sendEmailCount"/>
-          <el-table-column :formatter="formatterAccount" label-class-name="account" column-key="account"
-                           :filtered-value="filteredValue" :filters="filters" v-if="accountNumShow"
-                           :label="$t('tabMailboxes')"
-                           prop="accountCount"/>
-          <el-table-column v-if="createTimeShow" :label="$t('tabRegisteredAt')" min-width="160" prop="createTime">
-            <template #default="props">
-              {{ tzDayjs(props.row.createTime).format('YYYY-MM-DD HH:mm') }}
-            </template>
-          </el-table-column>
-          <el-table-column v-if="statusShow" min-width="60px" :label="$t('tabStatus')" prop="status">
-            <template #default="props">
-              <el-tag disable-transitions v-if="props.row.isDel === 1" type="info">{{ $t('deleted') }}</el-tag>
-              <el-tag disable-transitions v-else-if="props.row.status === 0" type="primary">{{ $t('active') }}</el-tag>
-              <el-tag disable-transitions v-else-if="props.row.status === 1" type="danger">{{ $t('banned') }}</el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column v-if="typeShow" :label="$t('tabRole')" min-width="140" prop="type">
-            <template #default="props">
-              <div class="type">
-                {{ toRoleName(props.row.type) }}
-              </div>
-            </template>
-          </el-table-column>
-          <el-table-column :label="$t('tabSetting')" :width="settingWidth">
-            <template #default="props">
-              <el-button size="small" type="primary" v-if="(props.row.type === 0 && userStore.user.type !== 0)" >{{ $t('action') }}</el-button>
-              <el-dropdown v-else >
-                <el-button size="small" type="primary">{{ $t('action') }}</el-button>
-                <template #dropdown>
-                  <el-dropdown-menu>
-                    <el-dropdown-item @click="openSetPwd(props.row)" >{{ $t('chgPwd') }}</el-dropdown-item>
-                    <el-dropdown-item @click="openSetType(props.row)" >{{ $t('perm') }}</el-dropdown-item>
-                    <template v-if="props.row.type !== 0">
-                      <el-dropdown-item v-if="props.row.isDel !== 1" @click="setStatus(props.row)">
-                        {{ setStatusName(props.row) }}
-                      </el-dropdown-item>
-                      <el-dropdown-item v-else @click="restore(props.row)">{{ $t('restore') }}</el-dropdown-item>
-                    </template>
-                    <el-dropdown-item @click="openAccountList(props.row.userId)" >{{ $t('account') }}</el-dropdown-item>
-                    <el-dropdown-item @click="openDetails(props.row)" >{{ $t('details') }}</el-dropdown-item>
-                  </el-dropdown-menu>
-                </template>
-              </el-dropdown>
-            </template>
-          </el-table-column>
-        </el-table>
-        <div class="pagination" v-if="total > 10">
-          <el-pagination
-              :size="pageSize"
-              :current-page="params.num"
-              :page-size="params.size"
-              :pager-count="pagerCount"
-              :page-sizes="[10, 15, 20, 25, 30, 50]"
-              background
-              :layout="layout"
-              :total="total"
-              @size-change="sizeChange"
-              @current-change="numChange"
-          />
-          <el-pagination
-              v-if="phonePageShow"
-              :size="pageSize"
-              :current-page="params.num"
-              :page-size="params.size"
-              :pager-count="pagerCount"
-              :page-sizes="[10, 15, 20, 25, 30, 50]"
-              background
-              layout="sizes, total"
-              :total="total"
-              @size-change="sizeChange"
-              @current-change="numChange"
-          />
-        </div>
-      </div>
-    </el-scrollbar>
-    <el-dialog class="dialog" v-model="setPwdShow" :title="$t('changePassword')" @closed="resetUserForm">
-      <div class="dialog-box">
-        <el-input v-model="userForm.password" type="password" :placeholder="$t('newPassword')" autocomplete="off" @keyup.enter="updatePwd">
-        </el-input>
-        <el-button class="btn" type="primary" :loading="settingLoading" @click="updatePwd"
-        >{{ $t('save') }}
-        </el-button>
-      </div>
-    </el-dialog>
-    <el-dialog class="dialog" v-model="setTypeShow" :title="$t('changePerm')" @closed="resetUserForm">
-      <div class="dialog-box">
-        <el-input disabled :model-value="$t('admin')" v-if="userForm.type === 0"/>
-        <el-select v-else v-model="userForm.type" placeholder="Select">
-          <el-option v-for="item in roleList" :label="item.name" :value="item.roleId" :key="item.roleId"/>
-        </el-select>
-        <el-button :disabled="userForm.type === 0" class="btn" :loading="settingLoading" type="primary" @click="setType"
-        >{{ $t('save') }}
-        </el-button>
-      </div>
-    </el-dialog>
-    <el-dialog v-model="showAdd" :title="$t('addUser')" @closed="resetAddForm">
-      <div class="container">
-        <el-input v-model="addForm.email" type="text" :placeholder="$t('emailAccount')" autocomplete="off" @keyup.enter="submit">
-          <template #append>
-            <div @click.stop="openSelect">
-              <div inert>
-                <el-select
-                    ref="mySelect"
-                    v-model="addForm.suffix"
-                    :placeholder="$t('select')"
-                    class="select"
-                >
-                  <el-option
-                      v-for="item in domainList"
-                      :key="item"
-                      :label="item"
-                      :value="item"
-                  />
-                </el-select>
-              </div>
-              <div>
-                <span>{{ addForm.suffix }}</span>
-                <Icon class="setting-icon" icon="lucide:chevron-down" width="20" height="20"/>
-              </div>
-            </div>
-          </template>
-        </el-input>
-        <el-input type="password" v-model="addForm.password" :placeholder="$t('password')" @keyup.enter="submit"/>
-        <el-select v-model="addForm.type" :placeholder="$t('perm')">
-          <el-option v-for="item in roleList" :label="item.name" :value="item.roleId" :key="item.roleId"/>
-        </el-select>
-        <el-button class="btn" type="primary" @click="submit" :loading="addLoading"
-        >{{ $t('add') }}
-        </el-button>
-      </div>
-    </el-dialog>
-    <el-dialog class="account-dialog" v-model="accountShow" :title="t('userAccount')" @closed="resetAccountList" >
-      <el-table :data="accountList" style="height: 480px" v-loading="accountLoading" element-loading-background="transparent" :empty-text="accountLoading ? '' : null">
-        <el-table-column property="email" :label="t('emailAccount')" >
-          <template #default="props">
-            <div class="email-row">{{ props.row.email }}</div>
-          </template>
-        </el-table-column>
-        <el-table-column property="address" :label="t('tabStatus')"  :width="locale === 'en' ? 75 : 65" >
-          <template #default="props">
-            <el-tag type="primary" disable-transitions v-if="props.row.isDel === 0">{{$t('active')}}</el-tag>
-            <el-tag type="info" disable-transitions v-if="props.row.isDel === 1">{{$t('deleted')}}</el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column :label="t('action')" :width="locale === 'en' ? 75 : 65" >
-          <template #default="props">
-            <el-dropdown trigger="click">
-              <el-button type="primary" size="small">{{t('action')}}</el-button>
-              <template #dropdown>
-                <el-dropdown-menu>
-                  <el-dropdown-item @click="deleteAccount(props.row)">{{ $t('delete') }}</el-dropdown-item>
-                </el-dropdown-menu>
-              </template>
-            </el-dropdown>
-          </template>
-        </el-table-column>
-      </el-table>
-      <div class="account-pagination">
-        <el-pagination
-            :disabled="accountLoading"
-            background
+  <div class="cm-admin-page">
+    <div class="admin-toolbar">
+      <div class="toolbar-left">
+        <a-button type="primary" size="middle" @click="openAdd">
+          <span class="btn-ic">
+            <Plus :size="15" />
+            {{ $t('addUser') }}
+          </span>
+        </a-button>
 
-            layout="prev, pager, next"
-            :pager-count="3"
-            :total="accountParams.total"
-            @current-change="accountCurChange"
+        <a-input-search
+          v-model:value="params.email"
+          :placeholder="$t('searchByEmail')"
+          allow-clear
+          style="width: 220px"
+          @search="search"
+        />
+
+        <a-select
+          v-model:value="params.status"
+          style="width: 110px"
+          :options="[
+            { label: $t('all'), value: -1 },
+            { label: $t('active'), value: 0 },
+            { label: $t('banned'), value: 1 },
+            { label: $t('deleted'), value: -2 },
+          ]"
+          @change="search"
         />
       </div>
-    </el-dialog>
-    <el-dialog class="account-dialog" v-model="detailsShow" :title="t('userDetails')"  >
-      <div class="details">
-        <div v-if="userDetails.platform || userDetails.username" class="oauth-details">
-          <el-avatar :src="userDetails.avatar" :size="30" class="oauth-avatar"/>
-          <span>{{ $t('username') }}：{{ userDetails.username }}</span>
-          <span v-if="userDetails.trustLevel != null">
-            {{ $t('trustLevel') }}：<el-tag type="success">{{ userDetails.trustLevel }}</el-tag>
+
+      <div class="toolbar-right">
+        <a-tooltip :title="$t('order')" placement="bottom">
+          <a-button @click="changeTimeSort">
+            <ArrowDownWideNarrow v-if="params.timeSort === 1" :size="15" />
+            <ArrowUpNarrowWide v-else :size="15" />
+          </a-button>
+        </a-tooltip>
+        <a-tooltip :title="$t('refresh')" placement="bottom">
+          <a-button @click="refresh">
+            <RefreshCw :size="15" />
+          </a-button>
+        </a-tooltip>
+        <a-button
+          v-if="selectedRowKeys.length > 0"
+          danger
+          @click="delUser"
+        >
+          <span class="btn-ic">
+            <Trash2 :size="14" />
+            {{ $t('delete') }} ({{ selectedRowKeys.length }})
+          </span>
+        </a-button>
+      </div>
+    </div>
+
+    <div class="admin-table-wrap">
+      <a-table
+        row-key="userId"
+        size="middle"
+        :columns="columns"
+        :data-source="users"
+        :loading="tableLoading"
+        :scroll="{ x: 860 }"
+        :row-selection="{
+          selectedRowKeys,
+          onChange: (keys) => (selectedRowKeys = keys),
+          getCheckboxProps: (record) => ({ disabled: record.type === 0 }),
+        }"
+        :pagination="{
+          current: params.num,
+          pageSize: params.size,
+          total,
+          showSizeChanger: true,
+          pageSizeOptions: ['10', '15', '20', '30', '50'],
+          showTotal: (tCount) => `${tCount}`,
+          onChange: onPageChange,
+          onShowSizeChange: onPageChange,
+        }"
+      >
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'email'">
+            <div class="email-cell">
+              <span class="cm-mono email-text">{{ record.email }}</span>
+              <template v-if="oauthPlatform(record)">
+                <img v-if="oauthPlatform(record) === 'linuxdo'" src="/image/linuxdo.webp" class="oauth-badge-img" alt="LinuxDo" />
+                <svg v-else-if="oauthPlatform(record) === 'google'" class="oauth-badge-svg" viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="#4285F4" d="M23.52 12.27c0-.85-.08-1.67-.22-2.45H12v4.64h6.46a5.52 5.52 0 0 1-2.4 3.62v3h3.88c2.27-2.09 3.58-5.17 3.58-8.81Z"/>
+                  <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.94-2.92l-3.88-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.28v3.1A12 12 0 0 0 12 24Z"/>
+                  <path fill="#FBBC05" d="M5.28 14.28A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.38-2.28v-3.1H1.28A12 12 0 0 0 0 12c0 1.94.46 3.77 1.28 5.38l4-3.1Z"/>
+                  <path fill="#EA4335" d="M12 4.77c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.28 6.62l4 3.1c.95-2.84 3.6-4.95 6.72-4.95Z"/>
+                </svg>
+                <svg v-else-if="oauthPlatform(record) === 'github'" class="oauth-badge-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56v-2.1c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.7 1.25 3.36.96.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.18-3.1-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.17 1.18a10.96 10.96 0 0 1 5.76 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.59.23 2.76.11 3.05.74.81 1.18 1.84 1.18 3.1 0 4.42-2.69 5.39-5.26 5.68.42.36.79 1.07.79 2.15v3.19c0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/>
+                </svg>
+              </template>
+            </div>
+          </template>
+
+          <template v-else-if="column.key === 'receive'">
+            <span class="cm-tabular">{{ record.receiveEmailCount + record.delReceiveEmailCount }}</span>
+          </template>
+
+          <template v-else-if="column.key === 'send'">
+            <span class="cm-tabular">{{ record.sendEmailCount + record.delSendEmailCount }}</span>
+          </template>
+
+          <template v-else-if="column.key === 'account'">
+            <span class="cm-tabular">{{ record.accountCount + record.delAccountCount }}</span>
+          </template>
+
+          <template v-else-if="column.key === 'createTime'">
+            <span class="cm-tabular">{{ tzDayjs(record.createTime).format('YYYY-MM-DD HH:mm') }}</span>
+          </template>
+
+          <template v-else-if="column.key === 'status'">
+            <a-tag v-if="record.isDel === 1">{{ $t('deleted') }}</a-tag>
+            <a-tag v-else-if="record.status === 0" color="processing">{{ $t('active') }}</a-tag>
+            <a-tag v-else-if="record.status === 1" color="error">{{ $t('banned') }}</a-tag>
+          </template>
+
+          <template v-else-if="column.key === 'role'">
+            <span>{{ toRoleName(record.type) }}</span>
+          </template>
+
+          <template v-else-if="column.key === 'action'">
+            <a-button v-if="record.type === 0 && userStore.user.type !== 0" size="small" disabled>
+              {{ $t('action') }}
+            </a-button>
+            <a-dropdown v-else :trigger="['click']">
+              <a-button size="small">
+                <span class="btn-ic">
+                  {{ $t('action') }}
+                  <ChevronDown :size="13" />
+                </span>
+              </a-button>
+              <template #overlay>
+                <a-menu>
+                  <a-menu-item @click="openSetPwd(record)">
+                    <span class="menu-ic"><KeyRound :size="14" />{{ $t('chgPwd') }}</span>
+                  </a-menu-item>
+                  <a-menu-item @click="openSetType(record)">
+                    <span class="menu-ic"><Shield :size="14" />{{ $t('perm') }}</span>
+                  </a-menu-item>
+                  <template v-if="record.type !== 0">
+                    <a-menu-item v-if="record.isDel !== 1" @click="setStatus(record)">
+                      <span class="menu-ic">
+                        <Ban v-if="record.status === 0" :size="14" />
+                        <RefreshCw v-else :size="14" />
+                        {{ setStatusName(record) }}
+                      </span>
+                    </a-menu-item>
+                    <a-menu-item v-else @click="restore(record)">
+                      <span class="menu-ic"><RefreshCw :size="14" />{{ $t('restore') }}</span>
+                    </a-menu-item>
+                  </template>
+                  <a-menu-item @click="openAccountList(record.userId)">
+                    <span class="menu-ic"><Mail :size="14" />{{ $t('account') }}</span>
+                  </a-menu-item>
+                  <a-menu-item @click="openDetails(record)">
+                    <span class="menu-ic"><UserIcon :size="14" />{{ $t('details') }}</span>
+                  </a-menu-item>
+                  <template v-if="record.type !== 0">
+                    <a-menu-divider />
+                    <a-menu-item danger @click="delOneUser(record)">
+                      <span class="menu-ic"><Trash2 :size="14" />{{ $t('delete') }}</span>
+                    </a-menu-item>
+                  </template>
+                </a-menu>
+              </template>
+            </a-dropdown>
+          </template>
+        </template>
+      </a-table>
+    </div>
+
+    <!-- 修改密码 -->
+    <a-modal
+      v-model:open="setPwdShow"
+      :title="$t('changePassword')"
+      :width="380"
+      :confirm-loading="settingLoading"
+      :ok-text="$t('save')"
+      :cancel-text="$t('cancel')"
+      centered
+      @ok="updatePwd"
+      @cancel="resetUserForm"
+    >
+      <div class="modal-stack">
+        <a-input-password
+          v-model:value="userForm.password"
+          :placeholder="$t('newPassword')"
+          autocomplete="new-password"
+          @press-enter="updatePwd"
+        />
+      </div>
+    </a-modal>
+
+    <!-- 修改角色权限 -->
+    <a-modal
+      v-model:open="setTypeShow"
+      :title="$t('changePerm')"
+      :width="380"
+      :confirm-loading="settingLoading"
+      :ok-text="$t('save')"
+      :cancel-text="$t('cancel')"
+      :ok-button-props="{ disabled: userForm.type === 0 }"
+      centered
+      @ok="setType"
+      @cancel="resetUserForm"
+    >
+      <div class="modal-stack">
+        <a-input v-if="userForm.type === 0" :value="$t('admin')" disabled />
+        <a-select
+          v-else
+          v-model:value="userForm.type"
+          style="width: 100%"
+          :options="roleList.map((r) => ({ label: r.name, value: r.roleId }))"
+        />
+      </div>
+    </a-modal>
+
+    <!-- 新增用户 -->
+    <a-modal
+      v-model:open="showAdd"
+      :title="$t('addUser')"
+      :width="420"
+      :confirm-loading="addLoading"
+      :ok-text="$t('add')"
+      :cancel-text="$t('cancel')"
+      centered
+      @ok="submit"
+      @cancel="resetAddForm"
+    >
+      <div class="modal-stack">
+        <a-input
+          v-model:value="addForm.email"
+          :placeholder="$t('emailAccount')"
+          autocomplete="off"
+          @press-enter="submit"
+        >
+          <template #addonAfter>
+            <a-select
+              v-model:value="addForm.suffix"
+              :options="domainList.map((d) => ({ label: d, value: d }))"
+              :dropdown-match-select-width="false"
+              style="min-width: 112px"
+            />
+          </template>
+        </a-input>
+        <a-input-password v-model:value="addForm.password" :placeholder="$t('password')" @press-enter="submit" />
+        <a-select
+          v-model:value="addForm.type"
+          :placeholder="$t('perm')"
+          style="width: 100%"
+          :options="roleList.map((r) => ({ label: r.name, value: r.roleId }))"
+        />
+      </div>
+    </a-modal>
+
+    <!-- 用户邮箱列表弹窗 -->
+    <a-modal
+      v-model:open="accountShow"
+      :title="t('userAccount')"
+      :width="520"
+      :footer="null"
+      centered
+      @cancel="resetAccountList"
+    >
+      <a-table
+        row-key="accountId"
+        size="small"
+        :data-source="accountList"
+        :loading="accountLoading"
+        :columns="accountColumns"
+        :scroll="{ y: 340 }"
+        :pagination="{
+          current: accountParams.num,
+          pageSize: accountParams.size,
+          total: accountParams.total,
+          size: 'small',
+          onChange: accountCurChange,
+        }"
+      >
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'email'">
+            <span class="cm-mono">{{ record.email }}</span>
+          </template>
+          <template v-else-if="column.key === 'status'">
+            <a-tag v-if="record.isDel === 0" color="processing">{{ $t('active') }}</a-tag>
+            <a-tag v-else>{{ $t('deleted') }}</a-tag>
+          </template>
+          <template v-else-if="column.key === 'action'">
+            <a-button size="small" danger type="link" @click="deleteAccount(record)">
+              {{ $t('delete') }}
+            </a-button>
+          </template>
+        </template>
+      </a-table>
+    </a-modal>
+
+    <!-- 用户详情抽屉 -->
+    <a-drawer
+      v-model:open="detailsShow"
+      :title="t('userDetails')"
+      :width="400"
+    >
+      <div class="details-list" v-if="userDetails.userId">
+        <div v-if="userDetails.platform || userDetails.username" class="oauth-profile">
+          <a-avatar :src="userDetails.avatar" :size="36" />
+          <div class="oauth-meta">
+            <div class="oauth-name">{{ userDetails.username }}</div>
+            <a-tag v-if="userDetails.trustLevel != null" color="success">
+              {{ $t('trustLevel') }}: {{ userDetails.trustLevel }}
+            </a-tag>
+          </div>
+        </div>
+
+        <div class="detail-row">
+          <span class="detail-key">{{ $t('emailAccount') }}</span>
+          <span class="detail-val cm-mono">{{ userDetails.email }}</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-key">{{ $t('tabRole') }}</span>
+          <span class="detail-val">{{ toRoleName(userDetails.type) }}</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-key">{{ $t('tabStatus') }}</span>
+          <span class="detail-val">
+            <a-tag v-if="userDetails.isDel === 1">{{ $t('deleted') }}</a-tag>
+            <a-tag v-else-if="userDetails.status === 0" color="processing">{{ $t('active') }}</a-tag>
+            <a-tag v-else-if="userDetails.status === 1" color="error">{{ $t('banned') }}</a-tag>
           </span>
         </div>
-        <div v-if="!sendNumShow"><span
-            class="details-item-title">{{ $t('tabSent') }}:</span>{{ userDetails.sendEmailCount }}
+        <div class="detail-row">
+          <span class="detail-key">{{ $t('tabRegisteredAt') }}</span>
+          <span class="detail-val cm-tabular">{{ tzDayjs(userDetails.createTime).format('YYYY-MM-DD HH:mm') }}</span>
         </div>
-        <div v-if="!accountNumShow"><span class="details-item-title">{{ $t('tabMailboxes') }}:</span>{{
-            userDetails.accountCount
-          }}
+        <div class="detail-row">
+          <span class="detail-key">{{ $t('registrationIp') }}</span>
+          <span class="detail-val cm-mono">{{ userDetails.createIp || $t('unknown') }}</span>
         </div>
-        <div v-if="!createTimeShow"><span class="details-item-title">{{ $t('tabRegisteredAt') }}:</span>{{
-            tzDayjs(userDetails.createTime).format('YYYY-MM-DD HH:mm')
-          }}
+        <div class="detail-row">
+          <span class="detail-key">{{ $t('recentIP') }}</span>
+          <span class="detail-val cm-mono">{{ userDetails.activeIp || $t('unknown') }}</span>
         </div>
-        <div v-if="!typeShow"><span class="details-item-title">{{ $t('perm') }}:</span>
-          {{ toRoleName(userDetails.type) }}
+        <div class="detail-row">
+          <span class="detail-key">{{ $t('recentActivity') }}</span>
+          <span class="detail-val cm-tabular">
+            {{ userDetails.activeTime ? tzDayjs(userDetails.activeTime).format('YYYY-MM-DD') : $t('unknown') }}
+          </span>
         </div>
-        <div v-if="!statusShow">
-          <span class="details-item-title">{{ $t('tabStatus') }}:</span>
-          <el-tag disable-transitions v-if="userDetails.isDel === 1" type="info">{{ $t('deleted') }}</el-tag>
-          <el-tag disable-transitions v-else-if="userDetails.status === 0" type="primary">{{ $t('active') }}
-          </el-tag>
-          <el-tag disable-transitions v-else-if="userDetails.status === 1" type="danger">{{ $t('banned') }}
-          </el-tag>
+        <div class="detail-row">
+          <span class="detail-key">{{ $t('loginDevice') }}</span>
+          <span class="detail-val">{{ userDetails.device || $t('unknown') }}</span>
         </div>
-        <div><span class="details-item-title">{{ $t('registrationIp') }}:</span>{{
-            userDetails.createIp || $t('unknown')
-          }}
+        <div class="detail-row">
+          <span class="detail-key">{{ $t('loginSystem') }}</span>
+          <span class="detail-val">{{ userDetails.os || $t('unknown') }}</span>
         </div>
-        <div><span class="details-item-title">{{ $t('recentIP') }}:</span>{{
-            userDetails.activeIp || $t('unknown')
-          }}
+        <div class="detail-row">
+          <span class="detail-key">{{ $t('browserLogin') }}</span>
+          <span class="detail-val">{{ userDetails.browser || $t('unknown') }}</span>
         </div>
-        <div><span class="details-item-title">{{ $t('recentActivity') }}:</span>{{
-            userDetails.activeTime ? tzDayjs(userDetails.activeTime).format('YYYY-MM-DD') : $t('unknown')
-          }}
-        </div>
-        <div><span
-            class="details-item-title">{{ $t('loginDevice') }}:</span>{{ userDetails.device || $t('unknown') }}
-        </div>
-        <div><span class="details-item-title">{{ $t('loginSystem') }}:</span>{{ userDetails.os || $t('unknown') }}
-        </div>
-        <div><span
-            class="details-item-title">{{ $t('browserLogin') }}:</span>{{ userDetails.browser || $t('unknown') }}
-        </div>
-        <div>
-          <span class="details-item-title">{{ $t('sendEmail') }}:</span>
-          <span>{{ formatSendCount(userDetails) }}</span>
-          <el-tag style="margin-left: 10px" v-if="userDetails.sendAction.hasPerm">
-            {{ formatSendType(userDetails) }}
-          </el-tag>
-          <el-button size="small" style="margin-left: 10px"
-                     v-if="userDetails.sendAction.hasPerm && userDetails.sendAction.sendCount"
-                     @click="resetSendCount(userDetails)" type="primary">{{ $t('reset') }}
-          </el-button>
+        <div class="detail-row" v-if="userDetails.sendAction">
+          <span class="detail-key">{{ $t('sendEmail') }}</span>
+          <span class="detail-val send-quota-val">
+            <span class="cm-tabular">{{ formatSendCount(userDetails) }}</span>
+            <a-tag v-if="userDetails.sendAction.hasPerm">{{ formatSendType(userDetails) }}</a-tag>
+            <a-button
+              v-if="userDetails.sendAction.hasPerm && userDetails.sendAction.sendCount"
+              size="small"
+              type="link"
+              @click="resetSendCount(userDetails)"
+            >
+              {{ $t('reset') }}
+            </a-button>
+          </span>
         </div>
       </div>
-    </el-dialog>
-    <el-dropdown
-        :show-timeout="0"
-        :hide-timeout="0"
-        ref="dropdownRef"
-        @visible-change="visibleChange"
-        :virtual-ref="triggerRef"
-        :show-arrow="false"
-        :popper-options="{
-      modifiers: [{ name: 'offset', options: { offset: [0, 0] } }],
-    }"
-        virtual-triggering
-        trigger="contextmenu"
-        placement="bottom-start"
-    >
-      <template #dropdown>
-        <el-dropdown-menu>
-          <el-dropdown-item @click="openSetPwd(rightClickUser)">
-            <template #default>
-              <div class="right-dropdown-item">
-                <icon icon="lucide:key-round" width="22" height="22" />
-                <span>{{t('changePassword')}}</span>
-              </div>
-            </template>
-          </el-dropdown-item>
-          <el-dropdown-item @click="openSetType(rightClickUser)">
-            <template #default>
-              <div class="right-dropdown-item">
-                <icon icon="lucide:shield" width="21" height="21" />
-                <span>{{ t('setRole') }}</span>
-              </div>
-            </template>
-          </el-dropdown-item>
-          <el-dropdown-item v-if="rightClickUser.type !== 0">
-            <template #default>
-              <div class="right-dropdown-item" v-if="rightClickUser.isDel !== 1" @click="setStatus(rightClickUser)" >
-                <Icon icon="lucide:refresh-cw" v-if="rightClickUser.status" style="margin-left: 1px;margin-right: 1px" width="19" height="19" />
-                <Icon icon="lucide:ban" v-else style="margin-left: 1px;margin-right: 1px" width="19" height="19" />
-                <span>{{ setRightStatusName(rightClickUser) }}</span>
-              </div>
-              <div class="right-dropdown-item" v-else @click="restore(rightClickUser)">
-                <Icon icon="lucide:refresh-cw" style="margin-left: 1px;margin-right: 1px" width="19" height="19" />
-                <span>{{ t('restoreUser') }}</span>
-              </div>
-            </template>
-          </el-dropdown-item>
-          <el-dropdown-item @click="openAccountList(rightClickUser.userId)" >
-            <template #default>
-              <div class="right-dropdown-item" >
-                <Icon icon="lucide:mail" width="20" height="20" />
-                <span>{{ t('userEmail') }}</span>
-              </div>
-            </template>
-          </el-dropdown-item>
-          <el-dropdown-item @click="openDetails(rightClickUser)" >
-            <template #default>
-              <div class="right-dropdown-item" >
-                <Icon icon="lucide:user" width="20" height="20" />
-                <span>{{ t('userDetails') }}</span>
-              </div>
-            </template>
-          </el-dropdown-item>
-          <el-dropdown-item v-if="rightClickUser.type !== 0" @click="delOneUser(rightClickUser)" >
-            <template #default>
-              <div class="right-dropdown-item" >
-                <Icon icon="lucide:trash-2" width="18" height="18" style="margin-left: 1px;margin-right: 1px" />
-                <span>{{ t('adminDeleteUser') }}</span>
-              </div>
-            </template>
-          </el-dropdown-item>
-        </el-dropdown-menu>
-      </template>
-    </el-dropdown>
+    </a-drawer>
   </div>
 </template>
 
 <script setup>
-import {defineOptions, h, reactive, ref, watch} from 'vue'
+import { computed, defineOptions, reactive, ref, watch } from 'vue'
+import { message, Modal } from 'ant-design-vue'
+import {
+  Plus,
+  RefreshCw,
+  Trash2,
+  ArrowDownWideNarrow,
+  ArrowUpNarrowWide,
+  ChevronDown,
+  KeyRound,
+  Shield,
+  Ban,
+  Mail,
+  User as UserIcon,
+} from 'lucide-vue-next'
 import {
   userList,
   userDelete,
@@ -388,598 +409,275 @@ import {
   userRestSendCount,
   userRestore,
   userDeleteAccount,
-  userAllAccount
+  userAllAccount,
 } from '@/request/user.js'
-import {roleSelectUse} from "@/request/role.js";
-import {Icon} from "@iconify/vue";
-import loading from "@/components/loading/index.vue";
-import {tzDayjs} from "@/utils/day.js";
-import {useSettingStore} from "@/store/setting.js";
-import {isEmail} from "@/utils/verify-utils.js";
-import {useRoleStore} from "@/store/role.js";
-import {useUserStore} from "@/store/user.js";
-import {useI18n} from 'vue-i18n';
+import { roleSelectUse } from '@/request/role.js'
+import { tzDayjs } from '@/utils/day.js'
+import { useSettingStore } from '@/store/setting.js'
+import { isEmail } from '@/utils/verify-utils.js'
+import { useRoleStore } from '@/store/role.js'
+import { useUserStore } from '@/store/user.js'
+import { useI18n } from 'vue-i18n'
 
-defineOptions({
-  name: 'user'
-})
+defineOptions({ name: 'user' })
 
-const {t, locale} = useI18n();
+const { t } = useI18n()
 const roleStore = useRoleStore()
 const userStore = useUserStore()
 const settingStore = useSettingStore()
-const oauthPlatformMap = {
-  google: { key: 'google', label: 'Google', icon: 'devicon:google', iconType: 'iconify' },
-  github: { key: 'github', label: 'GitHub', icon: 'codicon:github-inverted', iconType: 'iconify' },
-  linuxdo: { key: 'linuxdo', label: 'LinuxDo', icon: '/image/linuxdo.webp', iconType: 'image' },
-}
-function oauthPlatform(row) {
-  if (row?.platform && oauthPlatformMap[row.platform]) {
-    return oauthPlatformMap[row.platform]
-  }
-  // 旧数据可能只有 username、无 platform
-  if (row?.username) return oauthPlatformMap.linuxdo
-  return null
-}
-const filteredValue = ['normal', 'del']
-const filters = [{text: t('active'), value: 'normal'}, {text: t('deleted'), value: 'del'}]
-const preserveExpanded = ref(false)
-const emailWidth = ref(230)
-const expandWidth = ref(40)
-const settingWidth = ref(null)
-const sendNumShow = ref(true)
-const accountNumShow = ref(true)
-const createTimeShow = ref(true)
-const statusShow = ref(true)
-const typeShow = ref(true)
-const receiveWidth = ref(null)
-const phonePageShow = ref(false)
-const detailsShow = ref(false);
-const layout = ref('prev, pager, next,  sizes, total')
-const pageSize = ref('')
+
 const users = ref([])
-const tableRef = ref({})
-const userDetails = ref({})
 const total = ref(0)
-const first = ref(true)
-const scrollbarRef = ref(null)
+const selectedRowKeys = ref([])
+const tableLoading = ref(true)
+const roleList = reactive([])
+const domainList = computed(() => settingStore.domainList || [])
+
+const showAdd = ref(false)
+const addLoading = ref(false)
+const setTypeShow = ref(false)
+const setPwdShow = ref(false)
+const settingLoading = ref(false)
+const accountShow = ref(false)
 const accountLoading = ref(false)
-const dropdownRef = ref(null);
-const dropdownShow = ref(false);
-const rightClickUser = ref({});
-const position = ref(
-    DOMRect.fromRect({
-      x: 0,
-      y: 0,
-    })
-)
-
-const triggerRef = ref({
-  getBoundingClientRect() {
-    return position.value;
-  }
-})
-const domainList = settingStore.domainList
-
-const addForm = reactive({
-  email: '',
-  suffix: settingStore.domainList[0],
-  password: '',
-  type: null,
-})
+const detailsShow = ref(false)
+const userDetails = ref({})
+const accountList = ref([])
+let chooseUser = {}
 
 const params = reactive({
   email: '',
   num: 1,
   size: 15,
   timeSort: 0,
-  status: -1
+  status: -1,
 })
-let chooseUser = {}
+
+const addForm = reactive({
+  email: '',
+  suffix: settingStore.domainList[0] || '',
+  password: '',
+  type: null,
+})
+
 const userForm = reactive({
-  password: null,
+  password: '',
   type: -1,
   userId: 0,
 })
 
-const showAdd = ref(false)
-const accountShow = ref(false)
-const addLoading = ref(false);
-const setTypeShow = ref(false)
-const setPwdShow = ref(false)
-const pagerCount = ref(10)
-const settingLoading = ref(false)
-const tableLoading = ref(true)
-const roleList = reactive([])
-const mySelect = ref({})
-const accountList = reactive([])
 const accountParams = reactive({
   size: 10,
-  num: 0,
+  num: 1,
   total: 0,
   userId: 0,
 })
 
-roleSelectUse().then(list => {
-  roleList.length = 0
-  roleList.push(...list)
-})
+const columns = computed(() => [
+  { title: t('tabEmailAddress'), key: 'email', minWidth: 220, ellipsis: true },
+  { title: t('tabReceived'), key: 'receive', width: 90 },
+  { title: t('tabSent'), key: 'send', width: 90 },
+  { title: t('tabMailboxes'), key: 'account', width: 90 },
+  { title: t('tabRegisteredAt'), key: 'createTime', width: 155 },
+  { title: t('tabStatus'), key: 'status', width: 92 },
+  { title: t('tabRole'), key: 'role', width: 130, ellipsis: true },
+  { title: t('tabSetting'), key: 'action', width: 100, fixed: 'right' },
+])
 
-const paramsStar = localStorage.getItem('user-params')
-if (paramsStar) {
-  const localParams = JSON.parse(paramsStar)
-  params.num = localParams.num
-  params.size = localParams.size
-  params.timeSort = localParams.timeSort
-  params.status = localParams.status
+const accountColumns = computed(() => [
+  { title: t('emailAccount'), key: 'email', ellipsis: true },
+  { title: t('tabStatus'), key: 'status', width: 88 },
+  { title: t('action'), key: 'action', width: 80 },
+])
+
+const paramsStored = localStorage.getItem('user-params')
+if (paramsStored) {
+  try {
+    const localParams = JSON.parse(paramsStored)
+    params.num = localParams.num || 1
+    params.size = localParams.size || 15
+    params.timeSort = localParams.timeSort || 0
+    params.status = localParams.status ?? -1
+  } catch {}
 }
 
-watch(() => params, () => {
-  localStorage.setItem('user-params', JSON.stringify(params))
-}, {
-  deep: true
-})
+watch(
+  () => params,
+  () => localStorage.setItem('user-params', JSON.stringify(params)),
+  { deep: true }
+)
 
-watch(() => roleStore.refresh, () => {
-  roleSelectUse().then(list => {
+watch(
+  () => roleStore.refresh,
+  () => loadRoles()
+)
+
+watch(
+  () => userStore.refreshList,
+  () => getUserList(false)
+)
+
+loadRoles()
+getUserList()
+
+function loadRoles() {
+  roleSelectUse().then((list) => {
     roleList.length = 0
     roleList.push(...list)
   })
-})
-
-watch(() => userStore.refreshList, () => {
-  getUserList(false)
-})
-
-getUserList()
-
-const filterItem = reactive({
-  send: ['normal', 'del'],
-  account: ['normal', 'del'],
-  receive: ['normal', 'del']
-})
-
-window.addEventListener('wheel', (event) => {
-  if (dropdownShow.value) {
-    dropdownRef.value.handleClose();
-  }
-})
-
-function visibleChange(e) {
-  dropdownShow.value = e;
-  if (!e) {
-    rightClickUser.value.checkedClass = '';
-  }
 }
 
-function cellClassName({ row }) {
-  return row.checkedClass;
-}
-
-const handleContextmenu = (row, column, cell, event) => {
-
-  if (row.type === 0 && userStore.user.type !== 0) {
-    return
+function oauthPlatform(row) {
+  if (row?.platform && ['google', 'github', 'linuxdo'].includes(row.platform)) {
+    return row.platform
   }
-
-  rightClickUser.value.checkedClass = '';
-
-  const { clientX, clientY } = event
-  position.value = DOMRect.fromRect({
-    x: clientX,
-    y: clientY,
-  })
-  event.preventDefault()
-  dropdownRef.value?.handleOpen()
-
-  row.checkedClass = 'checked-row';
-  rightClickUser.value = row;
+  if (row?.username) return 'linuxdo'
+  return null
 }
 
-function deleteAccount(account) {
-  ElMessageBox.confirm(t('delConfirm', {msg: account.email}), {
-    confirmButtonText: t('confirm'),
-    cancelButtonText: t('cancel'),
-    type: 'warning'
-  }).then(() => {
-    userDeleteAccount(account.accountId).then(() => {
-      getAccountList()
-      ElMessage({
-        message: t('delSuccessMsg'),
-        type: "success",
-        plain: true
-      })
-    })
-  });
-}
-function accountCurChange(e) {
-  accountParams.num = e
-  getAccountList()
-}
-
-function resetAccountList() {
-  accountList.length = 0
-  accountParams.num = 0
-  accountParams.size = 10
-  accountParams.total = 0
-}
-
-function openAccountList(userId) {
-  accountParams.userId = userId
-  getAccountList(true)
-  accountShow.value = true
-}
-
-function openDetails(user) {
-  userDetails.value = user;
-  detailsShow.value = true;
-}
-
-function getAccountList(loading = false) {
-  accountLoading.value = loading
-  userAllAccount(accountParams.userId,accountParams.num, accountParams.size).then(({list,total}) => {
-    accountList.length = 0
-    accountList.push(...list)
-    accountParams.total = total
-    accountLoading.value = false
-  })
-}
-
-function tableFilter(e) {
-
-  if (e.send) filterItem.send = e.send
-  if (e.account) filterItem.account = e.account
-  if (e.receive) filterItem.receive = e.receive
-
-}
-
-function formatterSend(e) {
-
-  if (filterItem.send.length === 2) {
-    return e.sendEmailCount + e.delSendEmailCount
-  }
-
-  if (filterItem.send.includes('normal')) {
-    return e.sendEmailCount
-  }
-
-  if (filterItem.send.includes('del')) {
-    return e.delSendEmailCount
-  }
-
-  return 0
-}
-
-function formatterAccount(e) {
-
-  if (filterItem.account.length === 2) {
-    return e.accountCount + e.delAccountCount
-  }
-
-  if (filterItem.account.includes('normal')) {
-    return e.accountCount
-  }
-
-  if (filterItem.account.includes('del')) {
-    return e.delAccountCount
-  }
-
-  return 0
-}
-
-function formatterReceive(e) {
-
-
-  if (filterItem.receive.length === 2) {
-    return e.receiveEmailCount + e.delReceiveEmailCount
-  }
-
-  if (filterItem.receive.includes('normal')) {
-    return e.receiveEmailCount
-  }
-
-  if (filterItem.receive.includes('del')) {
-    return e.delReceiveEmailCount
-  }
-
-  return 0
+function toRoleName(type) {
+  if (type === 0) return t('admin')
+  return roleList.find((role) => role.roleId === type)?.name || ''
 }
 
 function setStatusName(user) {
   if (user.isDel === 1) return t('restore')
-  if (user.status === 0) return t('btnBan')
-  if (user.status === 1) return t('enable')
+  return user.status === 0 ? t('btnBan') : t('enable')
 }
 
-function setRightStatusName(user) {
-  if (user.isDel === 1) return t('adminDeleteUser')
-  if (user.status === 0) return t('banUser')
-  if (user.status === 1) return t('enableUser')
+function formatSendType(user) {
+  const map = {
+    day: t('daily'),
+    count: t('total'),
+    ban: t('sendBanned'),
+    internal: t('sendInternal'),
+  }
+  return map[user.sendAction?.sendType] || ''
 }
 
-const tableRowFormatter = (data) => {
-  return data.row.email
+function formatSendCount(user) {
+  if (!user.sendAction?.hasPerm) return t('unauthorized')
+  if (!user.sendAction?.sendCount) return t('unlimited')
+  return `${user.sendCount}/${user.sendAction.sendCount}`
 }
 
-const openSelect = () => {
-  mySelect.value.toggleMenu()
+function getUserList(showLoading = true) {
+  tableLoading.value = showLoading
+  const newParams = { ...params }
+  if (newParams.status === -2) {
+    delete newParams.status
+    newParams.isDel = 1
+  }
+  userList(newParams)
+    .then((data) => {
+      users.value = data.list || []
+      total.value = data.total || 0
+      selectedRowKeys.value = []
+    })
+    .finally(() => {
+      tableLoading.value = false
+    })
+}
+
+function onPageChange(page, pageSize) {
+  params.num = page
+  params.size = pageSize
+  getUserList(true)
+}
+
+function search() {
+  params.num = 1
+  getUserList(true)
+}
+
+function changeTimeSort() {
+  params.num = 1
+  params.timeSort = params.timeSort ? 0 : 1
+  getUserList(true)
+}
+
+function refresh() {
+  params.email = ''
+  params.num = 1
+  params.status = -1
+  params.timeSort = 0
+  getUserList(true)
+  loadRoles()
+}
+
+function openAdd() {
+  if (!addForm.suffix && domainList.value.length) addForm.suffix = domainList.value[0]
+  showAdd.value = true
 }
 
 function resetAddForm() {
   addForm.email = ''
   addForm.password = ''
-}
-
-function openAdd() {
-  showAdd.value = true
+  addForm.type = null
 }
 
 function submit() {
-
   if (addLoading.value) return
-
   if (!addForm.email) {
-    ElMessage({
-      message: t('emptyEmailMsg'),
-      type: "error",
-      plain: true
-    })
+    message.error(t('emptyEmailMsg'))
     return
   }
-
   if (!isEmail(addForm.email + addForm.suffix)) {
-    ElMessage({
-      message: t('notEmailMsg'),
-      type: "error",
-      plain: true
-    })
+    message.error(t('notEmailMsg'))
     return
   }
-
   if (!addForm.password) {
-    ElMessage({
-      message: t('emptyPwdMsg'),
-      type: "error",
-      plain: true
-    })
+    message.error(t('emptyPwdMsg'))
     return
   }
-
   if (addForm.password.length < 6) {
-    ElMessage({
-      message: t('pwdLengthMsg'),
-      type: "error",
-      plain: true
-    })
+    message.error(t('pwdLengthMsg'))
     return
   }
-
   if (!addForm.type) {
-    ElMessage({
-      message: t('emptyRole'),
-      type: "error",
-      plain: true
-    })
+    message.error(t('emptyRole'))
     return
   }
 
   addLoading.value = true
-  const form = {...addForm}
-  form.email = form.email + form.suffix
-  userAdd(form).then(() => {
-    addLoading.value = false
-    showAdd.value = false
-    ElMessage({
-      message: t('addSuccessMsg'),
-      type: "success",
-      plain: true
-    })
-    getUserList(false)
-  }).finally(res => {
-    addLoading.value = false
-  })
-}
-
-
-function formatSendType(user) {
-  if (user.sendAction.sendType === 'day') return t('daily')
-  if (user.sendAction.sendType === 'count') return t('total')
-  if (user.sendAction.sendType === 'ban') return t('sendBanned')
-  if (user.sendAction.sendType === 'internal') return t('sendInternal')
-}
-
-function formatSendCount(user) {
-
-  if (!user.sendAction.hasPerm) {
-    return t('unauthorized')
-  }
-
-  if (!user.sendAction.sendCount) {
-    return t('unlimited');
-  }
-
-  let count = user.sendCount + '/' + user.sendAction.sendCount
-
-  return count
-}
-
-function toRoleName(type) {
-
-  if (type === 0) {
-    return t('admin')
-  }
-
-  const index = roleList.findIndex(role => role.roleId === type)
-  if (index > -1) {
-    return roleList[index].name
-  }
-  return ""
-}
-
-function resetSendCount(user) {
-
-  ElMessageBox.confirm(t('reSendConfirm', {msg: user.email}), {
-    confirmButtonText: t('confirm'),
-    cancelButtonText: t('cancel'),
-    type: 'warning'
-  }).then(() => {
-    userRestSendCount(user.userId).then(() => {
-      ElMessage({
-        message: t('reSuccessMsg'),
-        type: "success",
-        plain: true
-      })
-      user.sendCount = 0
-    })
-  });
-}
-
-function delUser(user) {
-  const rows = tableRef.value.getSelectionRows();
-  const userIds = rows.map(row => row.userId);
-  if (userIds.length === 0) {
-    return;
-  }
-  ElMessageBox.confirm(t('delUsersConfirm'), {
-    confirmButtonText: t('confirm'),
-    cancelButtonText: t('cancel'),
-    type: 'warning'
-  }).then(() => {
-    userDelete(userIds).then(() => {
-      ElMessage({
-        message: t('delSuccessMsg'),
-        type: "success",
-        plain: true
-      })
+  userAdd({ ...addForm, email: addForm.email + addForm.suffix })
+    .then(() => {
+      showAdd.value = false
+      resetAddForm()
+      message.success(t('addSuccessMsg'))
       getUserList(false)
     })
-  });
-}
-
-function delOneUser(user) {
-  ElMessageBox.confirm(t('delConfirm', {msg: user.email}), {
-    confirmButtonText: t('confirm'),
-    cancelButtonText: t('cancel'),
-    type: 'warning'
-  }).then(() => {
-    userDelete([user.userId]).then(() => {
-      ElMessage({
-        message: t('delSuccessMsg'),
-        type: "success",
-        plain: true
-      })
-      getUserList(false)
+    .finally(() => {
+      addLoading.value = false
     })
-  });
 }
 
-function restore(user) {
-
-  const type = ref(0)
-
-  ElMessageBox.confirm(null, {
-    confirmButtonText: t('confirm'),
-    cancelButtonText: t('cancel'),
-    message: () => h('div', [
-      h('div', {class: 'mb-2'}, t('restoreConfirm', {msg: user.email}))
-      // h(ElRadioGroup, {
-      //   modelValue: type.value,
-      //   'onUpdate:modelValue': (val) => (type.value = val),
-      // }, [
-      //   h(ElRadio, {label: 'option1', value: 0}, t('normalRestore')),
-      //   h(ElRadio, {label: 'option2', value: 1}, t('allRestore')),
-      // ])
-    ]),
-    type: 'warning'
-  }).then(() => {
-    userRestore(user.userId, type.value).then(() => {
-      user.isDel = 0
-      ElMessage({
-        message: t('restoreSuccessMsg'),
-        type: "success",
-        plain: true
-      })
-    })
-  });
-}
-
-function setStatus(user) {
-  httpSetStatus(user);
-}
-
-function httpSetStatus(user) {
-  let status = user.status ? 0 : 1
-  userSetStatus({status: status, userId: user.userId}).then(() => {
-    user.status = status
-    ElMessage({
-      message: t('saveSuccessMsg'),
-      type: "success",
-      plain: true
-    })
-  })
-}
-
-function setType() {
-  if (settingLoading.value) return
-  settingLoading.value = true
-  userSetType({type: userForm.type, userId: userForm.userId}).then(() => {
-    chooseUser.type = userForm.type
-    setTypeShow.value = false
-    ElMessage({
-      message: t('saveSuccessMsg'),
-      type: "success",
-      plain: true
-    })
-
-  }).finally(() => {
-    settingLoading.value = false
-  })
-}
-
-
-function resetUserForm() {
-  userForm.password = null
-  userForm.userId = 0
-}
-
-function search() {
-  params.num = 1
-  getUserList()
+function openSetPwd(user) {
+  userForm.userId = user.userId
+  userForm.password = ''
+  setPwdShow.value = true
 }
 
 function updatePwd() {
-
   if (settingLoading.value) return
-
   if (!userForm.password) {
-    ElMessage({
-      message: t('emptyPwdMsg'),
-      type: 'error',
-      plain: true,
-    })
+    message.error(t('emptyPwdMsg'))
     return
   }
-
   if (userForm.password.length < 6) {
-    ElMessage({
-      message: t('pwdLengthMsg'),
-      type: 'error',
-      plain: true,
-    })
+    message.error(t('pwdLengthMsg'))
     return
   }
-
   settingLoading.value = true
-  userSetPwd({password: userForm.password, userId: userForm.userId}).then(() => {
-    setPwdShow.value = false
-    ElMessage({
-      message: t('saveSuccessMsg'),
-      type: "success",
-      plain: true
+  userSetPwd({ password: userForm.password, userId: userForm.userId })
+    .then(() => {
+      setPwdShow.value = false
+      resetUserForm()
+      message.success(t('saveSuccessMsg'))
     })
-  }).finally(() => {
-    settingLoading.value = false
-  })
+    .finally(() => {
+      settingLoading.value = false
+    })
 }
 
 function openSetType(user) {
@@ -989,344 +687,283 @@ function openSetType(user) {
   setTypeShow.value = true
 }
 
-function openSetPwd(user) {
-  userForm.userId = user.userId
-  setPwdShow.value = true
+function setType() {
+  if (settingLoading.value || userForm.type === 0) return
+  settingLoading.value = true
+  userSetType({ type: userForm.type, userId: userForm.userId })
+    .then(() => {
+      chooseUser.type = userForm.type
+      setTypeShow.value = false
+      resetUserForm()
+      message.success(t('saveSuccessMsg'))
+    })
+    .finally(() => {
+      settingLoading.value = false
+    })
 }
 
-function refresh() {
-  params.email = ''
-  params.num = 1
-  params.status = -1
-  params.timeSort = 0
-  getUserList();
-  roleSelectUse().then(list => {
-    roleList.length = 0
-    roleList.push(...list)
+function resetUserForm() {
+  userForm.password = ''
+  userForm.userId = 0
+}
+
+function setStatus(user) {
+  const status = user.status ? 0 : 1
+  userSetStatus({ status, userId: user.userId }).then(() => {
+    user.status = status
+    message.success(t('saveSuccessMsg'))
   })
 }
 
-function changeTimeSort() {
-  params.num = 1
-  params.timeSort = params.timeSort ? 0 : 1
-  getUserList()
-}
-
-function numChange(num) {
-  params.num = num
-  getUserList(false)
-}
-
-function sizeChange(size) {
-  params.size = size
-  getUserList(false)
-}
-
-function getUserList(loading = true) {
-
-  tableLoading.value = loading
-  const newParams = {...params}
-
-  if (newParams.status === -2) {
-    delete newParams.status
-    newParams.isDel = 1
-  }
-  userList(newParams).then(data => {
-    users.value = data.list.map(item => ({...item, checkedClass: ''}))
-    total.value = data.total
-    scrollbarRef.value?.setScrollTop(0);
-  }).finally(() => {
-    tableLoading.value = false
-    setTimeout(() => {
-      first.value = false
-    }, 200)
+function restore(user) {
+  Modal.confirm({
+    title: t('restoreConfirm', { msg: user.email }),
+    okText: t('confirm'),
+    cancelText: t('cancel'),
+    onOk() {
+      return userRestore(user.userId, 0).then(() => {
+        user.isDel = 0
+        message.success(t('restoreSuccessMsg'))
+      })
+    },
   })
 }
 
-window.onresize = () => {
-  adjustWidth()
-};
-
-adjustWidth()
-
-function adjustWidth() {
-  const width = window.innerWidth
-  statusShow.value = width > 1090
-  createTimeShow.value = width > 1367
-  accountNumShow.value = width > 650
-  sendNumShow.value = width > 685
-  typeShow.value = width > 767
-  emailWidth.value = width > 480 ? 230 : null
-  settingWidth.value = width < 480 ? (locale.value === 'en' ? 85 : 75) : null
-  expandWidth.value = width < 480 ? 30 : 35
-  pagerCount.value = width < 768 ? 7 : 11
-  receiveWidth.value = width < 480 ? 90 : null
-  layout.value = width < 768 ? 'pager' : 'prev, pager, next,sizes, total'
-  phonePageShow.value = width < 768
-  pageSize.value = width < 380 ? 'small' : ''
+function delUser() {
+  if (!selectedRowKeys.value.length) return
+  Modal.confirm({
+    title: t('delUsersConfirm'),
+    okText: t('confirm'),
+    cancelText: t('cancel'),
+    okType: 'danger',
+    onOk() {
+      return userDelete(selectedRowKeys.value).then(() => {
+        message.success(t('delSuccessMsg'))
+        getUserList(false)
+      })
+    },
+  })
 }
 
+function delOneUser(user) {
+  Modal.confirm({
+    title: t('delConfirm', { msg: user.email }),
+    okText: t('confirm'),
+    cancelText: t('cancel'),
+    okType: 'danger',
+    onOk() {
+      return userDelete([user.userId]).then(() => {
+        message.success(t('delSuccessMsg'))
+        getUserList(false)
+      })
+    },
+  })
+}
+
+function openAccountList(userId) {
+  accountParams.userId = userId
+  accountParams.num = 1
+  accountShow.value = true
+  getAccountList(true)
+}
+
+function getAccountList(showLoading = false) {
+  accountLoading.value = showLoading
+  userAllAccount(accountParams.userId, accountParams.num, accountParams.size)
+    .then(({ list, total: tCount }) => {
+      accountList.value = list || []
+      accountParams.total = tCount || 0
+    })
+    .finally(() => {
+      accountLoading.value = false
+    })
+}
+
+function accountCurChange(page) {
+  accountParams.num = page
+  getAccountList(true)
+}
+
+function resetAccountList() {
+  accountList.value = []
+  accountParams.num = 1
+  accountParams.total = 0
+}
+
+function deleteAccount(account) {
+  Modal.confirm({
+    title: t('delConfirm', { msg: account.email }),
+    okText: t('confirm'),
+    cancelText: t('cancel'),
+    okType: 'danger',
+    onOk() {
+      return userDeleteAccount(account.accountId).then(() => {
+        getAccountList(true)
+        message.success(t('delSuccessMsg'))
+      })
+    },
+  })
+}
+
+function openDetails(user) {
+  userDetails.value = user
+  detailsShow.value = true
+}
+
+function resetSendCount(user) {
+  Modal.confirm({
+    title: t('reSendConfirm', { msg: user.email }),
+    okText: t('confirm'),
+    cancelText: t('cancel'),
+    onOk() {
+      return userRestSendCount(user.userId).then(() => {
+        message.success(t('reSuccessMsg'))
+        user.sendCount = 0
+      })
+    },
+  })
+}
 </script>
 
-<style>
-.el-message-box__container {
-  align-items: start !important;
-}
-
-.el-message-box__message {
-  word-break: break-all;
-}
-
-.el-table-filter__content {
-  min-width: 0;
-}
-</style>
-<style lang="scss" scoped>
-
-:deep(.el-table .checked-row) {
-  background: var(--el-color-warning-light-9);
-}
-
-.user-box {
-  overflow: hidden;
+<style scoped lang="scss">
+.cm-admin-page {
   height: 100%;
-}
-
-:deep(.el-dialog) {
-  width: 400px !important;
-  @media (max-width: 440px) {
-    width: calc(100% - 40px) !important;
-    margin-right: 20px !important;
-    margin-left: 20px !important;
-  }
-}
-
-:deep(.account-dialog) {
-  width: 500px !important;
-  @media (max-width: 540px) {
-    width: calc(100% - 40px) !important;
-    margin-right: 20px !important;
-    margin-left: 20px !important;
-  }
-}
-
-.header-actions {
-  padding: 9px 15px;
-  display: flex;
-  gap: 15px;
-  flex-wrap: wrap;
-  align-items: center;
-  box-shadow: var(--header-actions-border);
-  font-size: 18px;
-
-  .search-input {
-    width: min(200px, calc(100vw - 140px));
-  }
-
-  .search {
-    :deep(.el-input-group) {
-      height: 28px;
-    }
-
-    :deep(.el-input__inner) {
-      height: 28px;
-    }
-  }
-
-  .icon {
-    cursor: pointer;
-  }
-}
-
-.container {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 15px;
-}
-
-.type {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.choose-star {
-  color: var(--el-color-primary)
-}
-
-.scrollbar {
-  width: 100%;
-  overflow: auto;
-  height: calc(100% - 50px);
-  @media (max-width: 464px) {
-    height: calc(100% - 90px);
-  }
-}
-
-.details {
-  padding: 0 10px 10px 10px;
-  display: grid;
-  gap: 10px;
-  .details-item-title {
-    white-space: pre;
-    color: #909399;
-    font-weight: bold;
-    padding-right: 10px;
-  }
-}
-
-.oauth-details {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-:deep(.oauth-avatar) {
-  flex-shrink: 0;
-}
-
-:deep(.oauth-platform-icon) {
-  flex-shrink: 0;
-}
-
-.account-pagination {
-  display: flex;
-  justify-content: end;
-  width: 100%;
-}
-
-.pagination {
-  margin-top: 15px;
-  margin-bottom: 20px;
-  padding-right: 30px;
   width: 100%;
   display: flex;
   flex-direction: column;
-  justify-content: end;
-  gap: 10px;
-  @media (max-width: 767px) {
-    padding-right: 10px;
-  }
-
-  .el-pagination {
-    align-self: end;
-  }
-}
-
-
-.email-row {
-  white-space: nowrap;
+  background: var(--cm-bg-list);
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 
-.status-select {
-  :deep(.el-select__wrapper) {
-    min-height: 28px;
-  }
-}
-
-.dialog {
-  .dialog-box {
-    .el-button {
-      width: 100%;
-      margin-top: 15px;
-    }
-  }
-}
-
-.select {
-  position: absolute;
-  right: 30px;
-  width: 100px;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.loading {
-  position: absolute;
+.admin-toolbar {
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--cm-border);
+  background: var(--cm-bg-surface);
   display: flex;
   align-items: center;
-  justify-content: center;
-  background-color: var(--loadding-background);
-  left: 0;
-  z-index: 2;
-  top: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.loading-show {
-  transition: all 200ms ease 200ms;
-  opacity: 1;
-}
-
-.loading-hide {
-  pointer-events: none;
-  transition: var(--loading-hide-transition);
-  opacity: 0;
-}
-
-.setting-icon {
-  position: relative;
-  top: 6px;
-}
-
-.right-dropdown-item {
-  display: flex;
+  justify-content: space-between;
   gap: 10px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
 }
 
-.btn {
-  width: 100%;
+.toolbar-left,
+.toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
-:deep(.el-pagination .el-select) {
-  width: 100px;
-  background: var(--el-bg-color);
+.btn-ic {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  line-height: 1;
 }
 
-:deep(.el-input-group__append) {
-  padding: 0 !important;
-  padding-left: 8px !important;
-  background: var(--el-bg-color);
+.menu-ic {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 1.2;
 }
 
-:deep(.cell) {
-  white-space: normal;
-  overflow: visible;
-  text-overflow: clip;
-}
+.admin-table-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 20px 28px;
 
-:deep(.receive .cell) {
-  white-space: nowrap;
-}
-
-:deep(.send .cell) {
-  white-space: nowrap;
-}
-
-:deep(.account .cell) {
-  white-space: nowrap;
-}
-
-:deep(.el-table) {
-  @media (pointer: coarse) {
-    /* 触屏 */
-    user-select: none;
+  @media (max-width: 767px) {
+    padding: 12px;
   }
 }
 
-:deep(.el-table th.el-table__cell>.cell.highlight) {
-  color: #909399;
+.email-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
 }
 
-:deep(.el-table__inner-wrapper:before) {
-  background: var(--el-bg-color);
+.email-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-:deep(.el-message-box__container) {
-  align-items: start;
+.oauth-badge-img,
+.oauth-badge-svg {
+  display: block;
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+.modal-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 6px;
+}
+
+.details-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.oauth-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 14px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--cm-border-subtle);
+}
+
+.oauth-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.oauth-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--cm-text-primary);
+}
+
+.detail-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--cm-border-subtle);
+  font-size: 13px;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+.detail-key {
+  color: var(--cm-text-muted);
+  flex-shrink: 0;
+}
+
+.detail-val {
+  color: var(--cm-text-primary);
+  text-align: right;
+  word-break: break-all;
+}
+
+.send-quota-val {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 </style>

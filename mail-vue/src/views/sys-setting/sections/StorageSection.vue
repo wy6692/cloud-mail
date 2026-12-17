@@ -7,8 +7,8 @@
 
       <SettingRow :title="$t('r2DomainLabel')" :desc="$t('r2DomainDesc')" stacked>
         <div class="inline-row">
-          <el-input v-model="r2DomainInput" placeholder="https://oss.example.com" style="flex: 1" />
-          <el-button type="primary" :loading="saving" @click="saveR2Domain">{{ $t('save') }}</el-button>
+          <a-input v-model:value="r2DomainInput" placeholder="https://oss.example.com" style="flex: 1" />
+          <a-button type="primary" :loading="saving" @click="saveR2Domain">{{ $t('save') }}</a-button>
         </div>
       </SettingRow>
 
@@ -32,78 +32,84 @@
         <div class="s3-grid">
           <div class="field">
             <label>Bucket</label>
-            <el-input v-model="s3.bucket" placeholder="my-mail-bucket" />
+            <a-input v-model:value="s3.bucket" placeholder="my-mail-bucket" />
           </div>
           <div class="field">
             <label>Region</label>
-            <el-input v-model="s3.region" placeholder="auto" />
+            <a-input v-model:value="s3.region" placeholder="auto" />
           </div>
           <div class="field field-full">
             <label>Endpoint</label>
-            <el-input v-model="s3.endpoint" placeholder="https://<account-id>.r2.cloudflarestorage.com" />
+            <a-input v-model:value="s3.endpoint" placeholder="https://<account-id>.r2.cloudflarestorage.com" />
           </div>
           <div class="field">
             <label>Access Key ID</label>
-            <el-input v-model="s3.s3AccessKey" type="password" show-password :placeholder="setting.hasS3 ? $t('keepBlankHint') : 'Access Key'" />
+            <a-input-password
+              v-model:value="s3.s3AccessKey"
+              :placeholder="setting.hasS3 ? $t('keepBlankHint') : 'Access Key'"
+            />
           </div>
           <div class="field">
             <label>Secret Access Key</label>
-            <el-input v-model="s3.s3SecretKey" type="password" show-password :placeholder="setting.hasS3 ? $t('keepBlankHint') : 'Secret Key'" />
+            <a-input-password
+              v-model:value="s3.s3SecretKey"
+              :placeholder="setting.hasS3 ? $t('keepBlankHint') : 'Secret Key'"
+            />
           </div>
           <div class="field field-full path-style-row">
             <div class="path-label">Force Path Style</div>
-            <el-switch v-model="s3.forcePathStyle" :active-value="0" :inactive-value="1" />
+            <a-switch v-model:checked="s3.forcePathStyle" :checked-value="0" :un-checked-value="1" />
           </div>
         </div>
       </div>
 
       <div class="sec-card-footer">
-        <el-button v-if="setting.bucket || setting.endpoint" plain type="danger" :loading="saving" @click="clearS3">
+        <a-button v-if="setting.bucket || setting.endpoint" danger :loading="saving" @click="clearS3">
           {{ $t('clear') }}
-        </el-button>
-        <el-button type="primary" :loading="saving" @click="saveS3">{{ $t('save') }}</el-button>
+        </a-button>
+        <a-button type="primary" :loading="saving" @click="saveS3">{{ $t('save') }}</a-button>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { reactive, ref, watch } from 'vue';
-import SettingRow from '../components/SettingRow.vue';
-import GuideBox from '../components/GuideBox.vue';
+import { reactive, ref, watch } from 'vue'
+import SettingRow from '../components/SettingRow.vue'
+import GuideBox from '../components/GuideBox.vue'
 
 const props = defineProps({
   setting: { type: Object, required: true },
   saving: { type: Boolean, default: false },
-  editSetting: { type: Function, required: true }
-});
+  editSetting: { type: Function, required: true },
+})
 
-const r2DomainInput = ref('');
+const r2DomainInput = ref('')
 const s3 = reactive({
   bucket: '',
   endpoint: '',
   region: '',
   s3AccessKey: '',
   s3SecretKey: '',
-  forcePathStyle: 1
-});
+  forcePathStyle: 1,
+})
 
 watch(
   () => props.setting,
   (val) => {
-    r2DomainInput.value = val.r2Domain || '';
-    s3.bucket = val.bucket || '';
-    s3.endpoint = val.endpoint || '';
-    s3.region = val.region || '';
-    s3.forcePathStyle = val.forcePathStyle ?? 1;
-    s3.s3AccessKey = '';
-    s3.s3SecretKey = '';
+    r2DomainInput.value = val.r2Domain || ''
+    s3.bucket = val.bucket || ''
+    s3.endpoint = val.endpoint || ''
+    s3.region = val.region || ''
+    s3.forcePathStyle = val.forcePathStyle ?? 1
+    s3.s3AccessKey = ''
+    s3.s3SecretKey = ''
   },
   { immediate: true, deep: true }
-);
+)
 
 function saveR2Domain() {
-  props.editSetting({ r2Domain: r2DomainInput.value.trim() }, true);
+  props.editSetting({ r2Domain: r2DomainInput.value.trim() }, true)
 }
 
 function saveS3() {
@@ -111,22 +117,25 @@ function saveS3() {
     bucket: s3.bucket,
     endpoint: s3.endpoint,
     region: s3.region,
-    forcePathStyle: s3.forcePathStyle
-  };
-  if (s3.s3AccessKey) payload.s3AccessKey = s3.s3AccessKey;
-  if (s3.s3SecretKey) payload.s3SecretKey = s3.s3SecretKey;
-  props.editSetting(payload, true);
+    forcePathStyle: s3.forcePathStyle,
+  }
+  if (s3.s3AccessKey) payload.s3AccessKey = s3.s3AccessKey
+  if (s3.s3SecretKey) payload.s3SecretKey = s3.s3SecretKey
+  props.editSetting(payload, true)
 }
 
 function clearS3() {
-  props.editSetting({
-    bucket: '',
-    endpoint: '',
-    region: '',
-    s3AccessKey: '',
-    s3SecretKey: '',
-    forcePathStyle: 1
-  }, true);
+  props.editSetting(
+    {
+      bucket: '',
+      endpoint: '',
+      region: '',
+      s3AccessKey: '',
+      s3SecretKey: '',
+      forcePathStyle: 1,
+    },
+    true
+  )
 }
 </script>
 

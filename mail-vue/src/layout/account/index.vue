@@ -6,39 +6,27 @@
         <span class="cm-accounts-count cm-tabular" v-if="accounts.length">{{ accounts.length }}</span>
       </div>
       <div class="cm-accounts-actions">
-        <el-tooltip :content="$t('refresh')" placement="top" :show-after="400">
-          <button type="button" class="cm-icon-btn" @click="refresh" :disabled="loading">
-            <Icon icon="lucide:refresh-cw" width="13" height="13" :class="{ 'is-spin': loading }" />
+        <a-tooltip :title="$t('refresh')">
+          <button type="button" class="acc-icon-btn" :disabled="loading" @click="refresh">
+            <RefreshCw :size="13" :class="{ 'is-spin': loading }" />
           </button>
-        </el-tooltip>
-        <el-tooltip v-if="canAddAccount" :content="$t('addAccount')" placement="top" :show-after="400">
-          <button type="button" class="cm-icon-btn cm-icon-btn--accent" @click="add">
-            <Icon icon="lucide:plus" width="14" height="14" />
+        </a-tooltip>
+        <a-tooltip v-if="canAddAccount" :title="$t('addAccount')">
+          <button type="button" class="acc-icon-btn acc-icon-btn--accent" @click="add">
+            <Plus :size="14" />
           </button>
-        </el-tooltip>
+        </a-tooltip>
       </div>
     </div>
 
     <div class="cm-accounts-filter" v-if="accounts.length > 5">
-      <Icon icon="lucide:search" width="13" height="13" class="filter-icon" />
-      <input
-        v-model.trim="filterText"
-        type="text"
-        :placeholder="$t('filterMailboxes')"
-        class="filter-input"
-      />
-      <button v-if="filterText" type="button" class="filter-clear" @click="filterText = ''">
-        <Icon icon="lucide:x" width="12" height="12" />
-      </button>
+      <a-input v-model:value="filterText" size="small" allow-clear :placeholder="$t('filterMailboxes')">
+        <template #prefix><Search :size="12" style="color: var(--cm-text-muted)" /></template>
+      </a-input>
     </div>
 
-    <el-scrollbar class="cm-accounts-scroll" ref="scrollbarRef">
-      <div
-        v-infinite-scroll="getAccountList"
-        :infinite-scroll-distance="240"
-        :infinite-scroll-immediate="false"
-        class="cm-accounts-list"
-      >
+    <div class="cm-accounts-scroll" ref="scrollEl" @scroll="onScroll">
+      <div class="cm-accounts-list">
         <div
           v-for="(item, index) in filteredAccounts"
           :key="item.accountId"
@@ -46,20 +34,17 @@
           :class="{ 'is-active': accountStore.currentAccountId === item.accountId }"
           @click="changeAccount(item)"
         >
-          <el-tooltip
-            :content="item.allReceive ? $t('allReceiveTip') : $t('singleReceiveTip')"
-            placement="right"
-            :show-after="500"
-          >
+          <a-tooltip :title="item.allReceive ? $t('allReceiveTip') : $t('singleReceiveTip')" placement="right">
             <button
               type="button"
               class="row-mode-btn"
               :class="{ 'is-all': item.allReceive }"
               @click.stop="setAllReceive(item)"
             >
-              <Icon :icon="item.allReceive ? 'lucide:layers' : 'lucide:mail'" width="14" height="14" />
+              <Layers v-if="item.allReceive" :size="14" />
+              <Mail v-else :size="14" />
             </button>
-          </el-tooltip>
+          </a-tooltip>
 
           <div class="row-main">
             <div class="row-email cm-mono" :title="item.email">{{ item.email }}</div>
@@ -67,132 +52,113 @@
           </div>
 
           <div class="row-ops" @click.stop>
-            <el-tooltip :content="$t('copy')" placement="top" :show-after="400">
+            <a-tooltip :title="$t('copy')">
               <button type="button" class="row-op-btn" @click.stop="copyAccount(item.email)">
-                <Icon icon="lucide:copy" width="13" height="13" />
+                <Copy :size="13" />
               </button>
-            </el-tooltip>
-            <el-dropdown v-if="!showNullSetting(item)" trigger="click" placement="bottom-end">
+            </a-tooltip>
+            <a-dropdown v-if="!showNullSetting(item)" :trigger="['click']" placement="bottomRight">
               <button type="button" class="row-op-btn">
-                <Icon icon="lucide:more-horizontal" width="13" height="13" />
+                <MoreHorizontal :size="13" />
               </button>
-              <template #dropdown>
-                <el-dropdown-menu>
-                  <el-dropdown-item v-if="hasPerm('email:send')" @click="openSetName(item)">
+              <template #overlay>
+                <a-menu>
+                  <a-menu-item v-if="hasPerm('email:send')" @click="openSetName(item)">
                     {{ $t('rename') }}
-                  </el-dropdown-item>
-                  <el-dropdown-item
-                    v-if="item.accountId !== userStore.user.account.accountId"
-                    @click="setAsTop(item, index)"
-                  >
+                  </a-menu-item>
+                  <a-menu-item v-if="item.accountId !== userStore.user.account.accountId" @click="setAsTop(item, index)">
                     {{ $t('pin') }}
-                  </el-dropdown-item>
-                  <el-dropdown-item
+                  </a-menu-item>
+                  <a-menu-item
                     v-if="item.accountId !== userStore.user.account.accountId && hasPerm('account:delete')"
+                    danger
                     @click="remove(item)"
                   >
-                    <span style="color: var(--cm-danger)">{{ $t('delete') }}</span>
-                  </el-dropdown-item>
-                </el-dropdown-menu>
+                    {{ $t('delete') }}
+                  </a-menu-item>
+                </a-menu>
               </template>
-            </el-dropdown>
+            </a-dropdown>
           </div>
         </div>
 
-        <template v-if="loading">
-          <div v-for="i in 4" :key="'sk-' + i" class="cm-account-skeleton">
-            <span class="sk-dot" />
-            <span class="sk-line" />
-          </div>
-        </template>
+        <div v-if="loading" class="cm-accounts-loading">
+          <a-spin size="small" />
+        </div>
 
         <div class="cm-accounts-empty" v-if="noLoading && filteredAccounts.length === 0">
           {{ filterText ? $t('noMatchedMailbox') : $t('noMessagesFound') }}
         </div>
       </div>
-    </el-scrollbar>
+    </div>
 
-    <!-- 新建邮箱弹窗：支持自定义前缀与一键随机生成 -->
-    <el-dialog v-model="showAdd" :title="$t('addAccount')" width="420px" append-to-body>
-      <div class="add-form-row">
-        <el-input
-          v-model="addForm.email"
-          ref="addRef"
-          type="text"
-          :placeholder="$t('emailAccount')"
-          autocomplete="off"
-          @keyup.enter="submit"
+    <!-- 新建邮箱弹窗 -->
+    <a-modal
+      v-model:open="showAdd"
+      :title="$t('addAccount')"
+      :confirm-loading="addLoading"
+      :ok-text="$t('add')"
+      :cancel-text="$t('cancel')"
+      width="420px"
+      @ok="submit"
+    >
+      <div class="add-modal-body">
+        <a-input-group compact class="email-compact-group">
+          <a-input
+            ref="addRef"
+            v-model:value="addForm.email"
+            :placeholder="$t('emailAccount')"
+            style="flex: 1"
+            @pressEnter="submit"
+          />
+          <a-select v-model:value="addForm.suffix" style="min-width: 126px">
+            <a-select-option v-for="item in domainList" :key="item" :value="item">
+              <span class="cm-mono">{{ item }}</span>
+            </a-select-option>
+          </a-select>
+        </a-input-group>
+
+        <div class="add-quick-bar">
+          <a-button type="link" size="small" style="padding: 0" @click="generateRandomPrefix">
+            <template #icon><Dices :size="13" /></template>
+            {{ $t('randomPrefix') }}
+          </a-button>
+          <span class="preview-addr cm-mono" v-if="addForm.email">{{ addForm.email }}{{ addForm.suffix }}</span>
+        </div>
+
+        <div
+          ref="turnstileContainer"
+          :key="turnstileContainerKey"
+          class="add-email-turnstile"
+          :class="verifyShow ? 'turnstile-show' : 'turnstile-hide'"
+          :data-sitekey="settingStore.settings.siteKey"
+          data-callback="onTurnstileSuccess"
+          data-error-callback="onTurnstileError"
         >
-          <template #append>
-            <div class="domain-picker" @click.stop="openSelect">
-              <el-select
-                ref="mySelect"
-                v-model="addForm.suffix"
-                :placeholder="$t('select')"
-                class="hidden-select"
-              >
-                <el-option
-                  v-for="item in domainList"
-                  :key="item"
-                  :label="item"
-                  :value="item"
-                />
-              </el-select>
-              <span class="cm-mono">{{ addForm.suffix }}</span>
-              <Icon icon="lucide:chevron-down" width="14" height="14" />
-            </div>
-          </template>
-        </el-input>
+          <span class="turnstile-err" v-if="botJsError">{{ $t('verifyModuleFailed', { action: $t('add') }) }}</span>
+        </div>
       </div>
-
-      <div class="add-quick-bar">
-        <button type="button" class="random-btn" @click="generateRandomPrefix">
-          <Icon icon="lucide:dices" width="14" height="14" />
-          <span>{{ $t('randomPrefix') }}</span>
-        </button>
-        <span class="preview-addr cm-mono" v-if="addForm.email">
-          {{ addForm.email }}{{ addForm.suffix }}
-        </span>
-      </div>
-
-      <div
-        ref="turnstileContainer"
-        :key="turnstileContainerKey"
-        class="add-email-turnstile"
-        :class="verifyShow ? 'turnstile-show' : 'turnstile-hide'"
-        :data-sitekey="settingStore.settings.siteKey"
-        data-callback="onTurnstileSuccess"
-        data-error-callback="onTurnstileError"
-      >
-        <span class="turnstile-err" v-if="botJsError">{{ $t('verifyModuleFailed', { action: $t('add') }) }}</span>
-      </div>
-
-      <template #footer>
-        <el-button @click="showAdd = false">{{ $t('cancel') }}</el-button>
-        <el-button type="primary" @click="submit" :loading="addLoading">{{ $t('add') }}</el-button>
-      </template>
-    </el-dialog>
+    </a-modal>
 
     <!-- 改名弹窗 -->
-    <el-dialog v-model="setNameShow" :title="$t('changeUserName')" width="380px" append-to-body>
-      <el-input
-        v-model="accountName"
-        type="text"
-        :placeholder="$t('username')"
-        autocomplete="off"
-        @keyup.enter="setName"
-      />
-      <template #footer>
-        <el-button @click="setNameShow = false">{{ $t('cancel') }}</el-button>
-        <el-button type="primary" @click="setName" :loading="setNameLoading">{{ $t('save') }}</el-button>
-      </template>
-    </el-dialog>
+    <a-modal
+      v-model:open="setNameShow"
+      :title="$t('changeUserName')"
+      :confirm-loading="setNameLoading"
+      :ok-text="$t('save')"
+      :cancel-text="$t('cancel')"
+      width="380px"
+      @ok="setName"
+    >
+      <a-input v-model:value="accountName" :placeholder="$t('username')" @pressEnter="setName" />
+    </a-modal>
   </div>
 </template>
 
 <script setup>
-import { Icon } from "@iconify/vue";
 import { computed, nextTick, reactive, ref, watch } from "vue";
+import { message, Modal } from "ant-design-vue";
+import { RefreshCw, Plus, Search, Layers, Mail, Copy, MoreHorizontal, Dices } from "lucide-vue-next";
 import {
   accountList,
   accountAdd,
@@ -234,10 +200,9 @@ const followLoading = ref(false);
 const verifyShow = ref(false);
 const setNameShow = ref(false);
 const setNameLoading = ref(false);
-const accountName = ref(null);
+const accountName = ref('');
 const addRef = ref(null);
-const scrollbarRef = ref(null);
-const mySelect = ref(null);
+const scrollEl = ref(null);
 
 let account = null;
 let turnstileId = null;
@@ -253,13 +218,11 @@ const addForm = reactive({
   suffix: settingStore.domainList[0] || ''
 });
 
-const queryParams = {
-  size: 30
-};
+const queryParams = { size: 30 };
 
-const canAddAccount = computed(() => {
-  return hasPerm('account:add') && settingStore.settings.addEmail === 0 && settingStore.settings.manyEmail === 0;
-});
+const canAddAccount = computed(() =>
+  hasPerm('account:add') && settingStore.settings.addEmail === 0 && settingStore.settings.manyEmail === 0
+);
 
 const filteredAccounts = computed(() => {
   if (!filterText.value) return accounts;
@@ -272,15 +235,11 @@ if (hasPerm('account:query')) {
 }
 
 watch(() => accountStore.changeUserAccountName, () => {
-  if (accounts[0]) {
-    accounts[0].name = accountStore.changeUserAccountName;
-  }
+  if (accounts[0]) accounts[0].name = accountStore.changeUserAccountName;
 });
 
 watch(() => settingStore.domainList, (list) => {
-  if (!addForm.suffix && list.length > 0) {
-    addForm.suffix = list[0];
-  }
+  if (!addForm.suffix && list.length > 0) addForm.suffix = list[0];
 }, { immediate: true });
 
 const RANDOM_ADJECTIVES = ['calm', 'swift', 'warm', 'clear', 'mint', 'amber', 'pine', 'cedar', 'slate', 'crisp', 'mild', 'brisk', 'linen', 'stone', 'river'];
@@ -295,9 +254,12 @@ function generateRandomPrefix() {
   addForm.email = candidate.length < minLen ? candidate + Math.floor(1000 + Math.random() * 9000) : candidate;
 }
 
-const openSelect = () => {
-  mySelect.value?.toggleMenu();
-};
+function onScroll(e) {
+  const el = e.target;
+  if (el.scrollHeight - el.scrollTop - el.clientHeight < 180) {
+    getAccountList();
+  }
+}
 
 async function recoverTurnstile() {
   if (turnstileRecoveryAttempted) return;
@@ -311,25 +273,20 @@ async function recoverTurnstile() {
     await nextTick();
     if (!showAdd.value || !turnstileContainer.value) return;
     turnstileId = api.render(turnstileContainer.value);
-  } catch (error) {
+  } catch {
     botJsError.value = true;
-    console.warn('Turnstile recovery failed', error);
   } finally {
     turnstileRecoveryAttempted = false;
   }
 }
 
-window.onTurnstileError = (e) => {
+window.onTurnstileError = () => {
   if (verifyErrorCount >= 4) return;
   verifyErrorCount++;
-  console.warn('人机验证加载失败', e);
   setTimeout(() => {
     nextTick(() => {
-      if (!turnstileId) {
-        turnstileId = window.turnstile.render('.add-email-turnstile');
-      } else {
-        window.turnstile.reset(turnstileId);
-      }
+      if (!turnstileId) turnstileId = window.turnstile.render('.add-email-turnstile');
+      else window.turnstile.reset(turnstileId);
     });
   }, 1500);
 };
@@ -340,13 +297,13 @@ window.onTurnstileSuccess = (token) => {
 
 function setName() {
   if (setNameLoading.value) return;
-  let name = accountName.value;
+  const name = accountName.value;
   if (name === account.name) {
     setNameShow.value = false;
     return;
   }
   if (!name) {
-    ElMessage({ message: t('emptyUserNameMsg'), type: 'error', plain: true });
+    message.error(t('emptyUserNameMsg'));
     return;
   }
   setNameLoading.value = true;
@@ -356,23 +313,21 @@ function setName() {
     if (account.accountId === userStore.user.account.accountId) {
       userStore.user.name = name;
     }
-    ElMessage({ message: t('saveSuccessMsg'), type: "success", plain: true });
+    message.success(t('saveSuccessMsg'));
   }).finally(() => {
     setNameLoading.value = false;
   });
 }
 
 function openSetName(accountItem) {
-  accountName.value = accountItem.name;
+  accountName.value = accountItem.name || '';
   account = accountItem;
   setNameShow.value = true;
 }
 
 function setAllReceive(item) {
-  let allReceiveAccount = accounts.find(acc => acc.allReceive === AccountAllReceiveEnum.ENABLED);
-  if (allReceiveAccount && allReceiveAccount.accountId !== item.accountId) {
-    allReceiveAccount.allReceive = AccountAllReceiveEnum.DISABLED;
-  }
+  const prevAll = accounts.find(acc => acc.allReceive === AccountAllReceiveEnum.ENABLED);
+  if (prevAll && prevAll.accountId !== item.accountId) prevAll.allReceive = AccountAllReceiveEnum.DISABLED;
   item.allReceive = item.allReceive === AccountAllReceiveEnum.DISABLED
     ? AccountAllReceiveEnum.ENABLED
     : AccountAllReceiveEnum.DISABLED;
@@ -380,7 +335,7 @@ function setAllReceive(item) {
     item.allReceive = item.allReceive === AccountAllReceiveEnum.DISABLED
       ? AccountAllReceiveEnum.ENABLED
       : AccountAllReceiveEnum.DISABLED;
-    if (allReceiveAccount) allReceiveAccount.allReceive = AccountAllReceiveEnum.ENABLED;
+    if (prevAll) prevAll.allReceive = AccountAllReceiveEnum.ENABLED;
   }).then(() => {
     changeAccount(item);
     emailStore.emailScroll?.refreshList();
@@ -393,23 +348,21 @@ function showNullSetting(item) {
 }
 
 function remove(item) {
-  ElMessageBox.confirm(t('delConfirm', { msg: item.email }), {
-    confirmButtonText: t('confirm'),
-    cancelButtonText: t('cancel'),
-    type: 'warning'
-  }).then(() => {
-    accountDelete(item.accountId).then(() => {
+  Modal.confirm({
+    title: t('delConfirm', { msg: item.email }),
+    okText: t('confirm'),
+    cancelText: t('cancel'),
+    okButtonProps: { danger: true },
+    onOk: () => accountDelete(item.accountId).then(() => {
       const idx = accounts.findIndex(acc => acc.accountId === item.accountId);
       if (idx > -1) accounts.splice(idx, 1);
       if (accountStore.currentAccountId === item.accountId && accounts[0]) {
         changeAccount(accounts[0]);
       }
-      if (accounts.length < queryParams.size) {
-        getAccountList();
-      }
-      ElMessage({ message: t('delSuccessMsg'), type: 'success', plain: true });
-    });
-  }).catch(() => {});
+      if (accounts.length < queryParams.size) getAccountList();
+      message.success(t('delSuccessMsg'));
+    })
+  });
 }
 
 function refresh() {
@@ -417,7 +370,7 @@ function refresh() {
   loading.value = false;
   followLoading.value = false;
   noLoading.value = false;
-  scrollbarRef.value?.setScrollTop(0);
+  if (scrollEl.value) scrollEl.value.scrollTop = 0;
   accounts.splice(0, accounts.length);
   getAccountList();
 }
@@ -428,22 +381,18 @@ function changeAccount(item) {
   if (!['email', 'send', 'content'].includes(route.meta.name)) {
     router.push({ name: 'email' });
   }
-  if (window.innerWidth < 1025) {
-    uiStore.asideShow = false;
-  }
+  if (window.innerWidth < 1025) uiStore.asideShow = false;
 }
 
 function add() {
   addForm.suffix = addForm.suffix || settingStore.domainList[0] || '';
   showAdd.value = true;
-  setTimeout(() => {
-    addRef.value?.focus();
-  }, 100);
+  nextTick(() => addRef.value?.focus());
 }
 
-function setAsTop(item, index) {
+function setAsTop(item) {
   accountSetAsTop(item.accountId).then(() => {
-    ElMessage({ message: t('setSuccess'), type: 'success', plain: true });
+    message.success(t('setSuccess'));
     const realIndex = accounts.findIndex(a => a.accountId === item.accountId);
     if (realIndex > 0) {
       const [moved] = accounts.splice(realIndex, 1);
@@ -455,41 +404,28 @@ function setAsTop(item, index) {
 async function copyAccount(emailAddr) {
   try {
     await navigator.clipboard.writeText(emailAddr);
-    ElMessage({ message: t('copySuccessMsg'), type: 'success', plain: true });
-  } catch (err) {
-    console.error(`${t('copyFailMsg')}:`, err);
-    ElMessage({ message: t('copyFailMsg'), type: 'error', plain: true });
+    message.success(t('copySuccessMsg'));
+  } catch {
+    message.error(t('copyFailMsg'));
   }
 }
 
 function getAccountList() {
   if (loading.value || followLoading.value || noLoading.value) return;
+  if (accounts.length === 0) loading.value = true;
+  else followLoading.value = true;
 
-  if (accounts.length === 0) {
-    loading.value = true;
-  } else {
-    followLoading.value = true;
-  }
-
-  let start = Date.now();
+  const start = Date.now();
   const accountId = accounts.length > 0 ? accounts.at(-1).accountId : 0;
   const lastSort = accounts.length > 0 ? accounts.at(-1).sort : null;
 
   accountList(accountId, queryParams.size, lastSort).then(async list => {
-    let duration = Date.now() - start;
-    if (duration < 200) {
-      await sleep(200 - duration);
-    }
-    if (list.length < queryParams.size) {
-      noLoading.value = true;
-    }
-    if (accounts.length === 0 && list[0]) {
-      accountStore.currentAccount = list[0];
-    }
+    const duration = Date.now() - start;
+    if (duration < 180) await sleep(180 - duration);
+    if (list.length < queryParams.size) noLoading.value = true;
+    if (accounts.length === 0 && list[0]) accountStore.currentAccount = list[0];
     accounts.push(...list);
-    loading.value = false;
-    followLoading.value = false;
-  }).catch(() => {
+  }).finally(() => {
     loading.value = false;
     followLoading.value = false;
   });
@@ -497,19 +433,12 @@ function getAccountList() {
 
 function submit() {
   if (addLoading.value) return;
-  if (!addForm.email) {
-    ElMessage({ message: t('emptyEmailMsg'), type: "error", plain: true });
-    return;
-  }
+  if (!addForm.email) return message.error(t('emptyEmailMsg'));
   if (addForm.email.length < settingStore.settings.minEmailPrefix) {
-    ElMessage({ message: t('minEmailPrefix', { msg: settingStore.settings.minEmailPrefix }), type: 'error', plain: true });
-    return;
+    return message.error(t('minEmailPrefix', { msg: settingStore.settings.minEmailPrefix }));
   }
   const fullEmail = addForm.email + addForm.suffix;
-  if (!isEmail(fullEmail)) {
-    ElMessage({ message: t('notEmailMsg'), type: "error", plain: true });
-    return;
-  }
+  if (!isEmail(fullEmail)) return message.error(t('notEmailMsg'));
 
   if (!verifyToken && (settingStore.settings.addEmailVerify === 0 || (settingStore.settings.addEmailVerify === 2 && settingStore.settings.addVerifyOpen))) {
     if (turnstileRecoveryAttempted) return;
@@ -519,7 +448,7 @@ function submit() {
         if (!turnstileId) {
           try {
             turnstileId = window.turnstile.render('.add-email-turnstile');
-          } catch (e) {
+          } catch {
             botJsError.value = true;
             recoverTurnstile();
           }
@@ -530,39 +459,30 @@ function submit() {
     } else if (botJsError.value) {
       recoverTurnstile();
     } else {
-      ElMessage({ message: t('botVerifyMsg'), type: "error", plain: true });
+      message.error(t('botVerifyMsg'));
     }
     return;
   }
 
   addLoading.value = true;
   accountAdd(fullEmail, verifyToken).then(newAccount => {
-    addLoading.value = false;
     addForm.email = '';
     accounts.push(newAccount);
     verifyToken = '';
     settingStore.settings.addVerifyOpen = newAccount.addVerifyOpen;
     navigator.clipboard?.writeText(newAccount.email).catch(() => {});
-    ElMessage({
-      message: `${t('addSuccessMsg')} · ${newAccount.email}`,
-      type: "success",
-      plain: true
-    });
+    message.success(`${t('addSuccessMsg')} · ${newAccount.email}`);
     verifyShow.value = false;
     showAdd.value = false;
     userStore.refreshUserInfo();
   }).catch(res => {
     if (res?.code === 400) {
       verifyToken = '';
-      if (turnstileId) {
-        window.turnstile.reset(turnstileId);
-      } else {
-        nextTick(() => {
-          turnstileId = window.turnstile.render('.add-email-turnstile');
-        });
-      }
+      if (turnstileId) window.turnstile.reset(turnstileId);
+      else nextTick(() => { turnstileId = window.turnstile.render('.add-email-turnstile'); });
       verifyShow.value = true;
     }
+  }).finally(() => {
     addLoading.value = false;
   });
 }
@@ -583,7 +503,7 @@ function submit() {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 12px 6px 14px;
+  padding: 0 10px 6px 14px;
 }
 
 .cm-accounts-title {
@@ -617,7 +537,7 @@ function submit() {
   gap: 2px;
 }
 
-.cm-icon-btn {
+.acc-icon-btn {
   width: 24px;
   height: 24px;
   border-radius: var(--cm-radius-xs);
@@ -635,67 +555,27 @@ function submit() {
 
   &--accent {
     color: var(--cm-accent);
-    &:hover {
-      background: var(--cm-accent-soft);
-      color: var(--cm-accent);
-    }
   }
 }
 
 .is-spin {
-  animation: cm-spin 0.8s linear infinite;
+  animation: acc-spin 0.8s linear infinite;
 }
 
-@keyframes cm-spin {
+@keyframes acc-spin {
   to {
     transform: rotate(360deg);
   }
 }
 
 .cm-accounts-filter {
-  position: relative;
-  margin: 0 10px 6px;
-  display: flex;
-  align-items: center;
-  background: var(--cm-bg-surface);
-  border: 1px solid var(--cm-border);
-  border-radius: var(--cm-radius-sm);
-  padding: 0 8px;
-  height: 28px;
-
-  &:focus-within {
-    border-color: var(--cm-accent);
-  }
-
-  .filter-icon {
-    color: var(--cm-text-muted);
-    flex-shrink: 0;
-  }
-
-  .filter-input {
-    flex: 1;
-    min-width: 0;
-    padding: 0 6px;
-    font-size: 12px;
-    color: var(--cm-text-primary);
-    &::placeholder {
-      color: var(--cm-text-muted);
-    }
-  }
-
-  .filter-clear {
-    display: inline-flex;
-    color: var(--cm-text-muted);
-    cursor: pointer;
-    &:hover {
-      color: var(--cm-text-primary);
-    }
-  }
+  padding: 0 10px 8px;
 }
 
 .cm-accounts-scroll {
   flex: 1;
   min-height: 0;
+  overflow-y: auto;
 }
 
 .cm-accounts-list {
@@ -703,7 +583,6 @@ function submit() {
 }
 
 .cm-account-row {
-  position: relative;
   display: flex;
   align-items: center;
   gap: 7px;
@@ -715,20 +594,15 @@ function submit() {
 
   &:hover {
     background: var(--cm-bg-hover);
-
-    .row-ops {
-      opacity: 1;
-    }
+    .row-ops { opacity: 1; }
   }
 
   &.is-active {
     background: var(--cm-bg-active);
-
     .row-email {
       color: var(--cm-text-primary);
       font-weight: 600;
     }
-
     .row-mode-btn {
       color: var(--cm-accent);
     }
@@ -738,6 +612,8 @@ function submit() {
 .row-mode-btn {
   width: 22px;
   height: 22px;
+  border: 0;
+  background: transparent;
   border-radius: var(--cm-radius-xs);
   display: inline-flex;
   align-items: center;
@@ -745,7 +621,6 @@ function submit() {
   flex-shrink: 0;
   color: var(--cm-text-muted);
   cursor: pointer;
-  transition: background-color var(--cm-duration) var(--cm-ease), color var(--cm-duration) var(--cm-ease);
 
   &:hover {
     background: var(--cm-bg-surface);
@@ -769,7 +644,6 @@ function submit() {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  line-height: 1.35;
 }
 
 .row-badge {
@@ -794,6 +668,8 @@ function submit() {
 .row-op-btn {
   width: 22px;
   height: 22px;
+  border: 0;
+  background: transparent;
   border-radius: var(--cm-radius-xs);
   display: inline-flex;
   align-items: center;
@@ -807,27 +683,7 @@ function submit() {
   }
 }
 
-.cm-account-skeleton {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 10px;
-
-  .sk-dot {
-    width: 14px;
-    height: 14px;
-    border-radius: 4px;
-    background: var(--cm-bg-hover);
-  }
-
-  .sk-line {
-    height: 12px;
-    flex: 1;
-    border-radius: 4px;
-    background: var(--cm-bg-hover);
-  }
-}
-
+.cm-accounts-loading,
 .cm-accounts-empty {
   padding: 16px 8px;
   text-align: center;
@@ -835,31 +691,16 @@ function submit() {
   color: var(--cm-text-muted);
 }
 
-.dialog-hint {
-  font-size: 13px;
-  color: var(--cm-text-secondary);
-  margin-bottom: 14px;
-  line-height: 1.5;
+.add-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 6px;
 }
 
-.add-form-row {
-  position: relative;
-}
-
-.domain-picker {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  cursor: pointer;
-  font-size: 13px;
-
-  .hidden-select {
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    pointer-events: none;
-  }
+.email-compact-group {
+  display: flex !important;
+  width: 100%;
 }
 
 .add-quick-bar {
@@ -867,24 +708,6 @@ function submit() {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-top: 10px;
-}
-
-.random-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--cm-accent);
-  padding: 4px 8px;
-  border-radius: var(--cm-radius-xs);
-  cursor: pointer;
-  transition: background-color var(--cm-duration) var(--cm-ease);
-
-  &:hover {
-    background: var(--cm-accent-soft);
-  }
 }
 
 .preview-addr {
@@ -896,7 +719,6 @@ function submit() {
 }
 
 .add-email-turnstile {
-  margin-top: 12px;
   display: flex;
   flex-direction: column;
   align-items: center;

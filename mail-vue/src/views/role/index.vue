@@ -1,552 +1,549 @@
 <template>
-  <div class="perm-box">
-    <div class="header-actions">
-      <Icon class="icon" icon="lucide:plus" width="18" height="18" @click="openAddRole"/>
-      <Icon class="icon" icon="lucide:refresh-cw" width="16" height="16" @click="refresh"/>
+  <div class="cm-admin-page">
+    <div class="admin-toolbar">
+      <div class="toolbar-left">
+        <a-button type="primary" @click="openAddRole">
+          <span class="btn-ic">
+            <Plus :size="15" />
+            {{ $t('addRoleTitle') }}
+          </span>
+        </a-button>
+      </div>
+      <div class="toolbar-right">
+        <a-tooltip :title="$t('refresh')" placement="bottom">
+          <a-button @click="refresh">
+            <RefreshCw :size="15" />
+          </a-button>
+        </a-tooltip>
+      </div>
     </div>
-    <el-scrollbar class="perm-scrollbar">
-      <div class="loading" :class="tableLoading ? 'loading-show' : 'loading-hide'"
-           :style="first ? 'background: transparent' : ''">
-        <loading/>
-      </div>
-      <el-table
-          :data="roles"
-          style="height: 100%;"
-          :empty-text="''"
+
+    <div class="admin-table-wrap">
+      <a-table
+        row-key="roleId"
+        size="middle"
+        :columns="columns"
+        :data-source="roles"
+        :loading="tableLoading"
+        :pagination="false"
       >
-        <el-table-column width="10"/>
-        <el-table-column :label="$t('role')" prop="name" :min-width="roleWidth">
-          <template #default="props">
-            <div class="role-name">
-              <span>{{ props.row.name }}</span>
-              <span v-if="props.row.isDefault"><el-tag class="def-tag">{{ $t('default') }}</el-tag></span>
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'name'">
+            <div class="role-name-cell">
+              <span class="role-title">{{ record.name }}</span>
+              <a-tag v-if="record.isDefault" color="processing">{{ $t('default') }}</a-tag>
             </div>
           </template>
-        </el-table-column>
-        <el-table-column :label="$t('order')" :width="sortWidth" prop="sort"/>
-        <el-table-column v-if="desShow" :label="$t('description')" min-width="200" prop="description">
-          <template #default="props">
-            <div class="description">
-              <span>{{ props.row.description }}</span>
-            </div>
+
+          <template v-else-if="column.key === 'sort'">
+            <span class="cm-tabular">{{ record.sort }}</span>
           </template>
-        </el-table-column>
-        <el-table-column :label="$t('tabSetting')" :width="settingWidth">
-          <template #default="props">
-            <el-dropdown trigger="click">
-              <el-button size="small" type="primary">{{ $t('action') }}</el-button>
-              <template #dropdown>
-                <el-dropdown-menu>
-                  <el-dropdown-item @click="openRoleSet(props.row)">{{ $t('change') }}</el-dropdown-item>
-                  <el-dropdown-item @click="setDef(props.row)">{{ $t('default') }}</el-dropdown-item>
-                  <el-dropdown-item @click="delRole(props.row)">{{ $t('delete') }}</el-dropdown-item>
-                </el-dropdown-menu>
+
+          <template v-else-if="column.key === 'action'">
+            <a-dropdown :trigger="['click']">
+              <a-button size="small">
+                <span class="btn-ic">
+                  {{ $t('action') }}
+                  <ChevronDown :size="13" />
+                </span>
+              </a-button>
+              <template #overlay>
+                <a-menu>
+                  <a-menu-item @click="openRoleSet(record)">
+                    <span class="menu-ic"><Pencil :size="14" />{{ $t('change') }}</span>
+                  </a-menu-item>
+                  <a-menu-item @click="setDef(record)">
+                    <span class="menu-ic"><CheckCircle2 :size="14" />{{ $t('default') }}</span>
+                  </a-menu-item>
+                  <a-menu-divider />
+                  <a-menu-item danger @click="delRole(record)">
+                    <span class="menu-ic"><Trash2 :size="14" />{{ $t('delete') }}</span>
+                  </a-menu-item>
+                </a-menu>
               </template>
-            </el-dropdown>
+            </a-dropdown>
           </template>
-        </el-table-column>
-      </el-table>
-    </el-scrollbar>
-    <el-dialog top="5vh" class="dialog" v-model="roleFormShow" @closed="resetForm">
-      <template #header>
-        <span style="font-size: 18px">{{ dialogType.title }}</span>
-        <el-popover
-            width="340"
-            :title="t('featDesc')"
-            placement="bottom"
-        >
-          <template #reference>
-            <Icon class="warning" icon="lucide:info" width="16" height="16"/>
-          </template>
-          <div style="font-weight: bold;;margin-bottom: 2px;">{{ t('emailInterception') }}</div>
-          <div>{{ t('emailInterceptionDesc') }}</div>
-          <div style="font-weight: bold;;margin-top: 10px;margin-bottom: 2px;">{{ t('availableDomains') }}</div>
-          <div>
-            {{ t('availableDomainsDesc') }}
-          </div>
-        </el-popover>
-      </template>
-      <div class="dialog-box">
-        <el-input class="dialog-input" v-model="form.name" type="text" :maxlength="12" :placeholder="$t('roleName')"
-                  autocomplete="off" @keyup.enter="roleFormClick"/>
-        <el-input class="dialog-input" v-model="form.description" :maxlength="30" type="text"
-                  :placeholder="$t('description')" autocomplete="off" @keyup.enter="roleFormClick"/>
-        <el-input-tag class="dialog-input" tag-type="warning" v-model="form.banEmail"
-                      @add-tag="banEmailAddTag" type="text" :placeholder="$t('emailInterception')" autocomplete="off"/>
-        <el-select
-            class="dialog-input"
-            v-model="form.availDomain"
-            multiple
-            filterable
-            allow-create
-            default-first-option
-            :reserve-keyword="false"
-            tag-type="success"
-            :placeholder="$t('availableDomains')"
-            @change="availDomainChange"
-        >
-          <el-option
-              v-for="item in domainOptions"
-              :key="item.value"
-              :label="item.label"
-              :value="item.value"
-          />
-        </el-select>
-        <div class="dialog-input">
-          <el-input-number :placeholder="$t('order')" :min="0" :max="9999" v-model.number="form.sort"
-                           controls-position="right" autocomplete="off"/>
+        </template>
+      </a-table>
+    </div>
+
+    <a-modal
+      v-model:open="roleFormShow"
+      :width="520"
+      :confirm-loading="permLoading"
+      :ok-text="$t('save')"
+      :cancel-text="$t('cancel')"
+      centered
+      @ok="roleFormClick"
+      @cancel="resetForm"
+    >
+      <template #title>
+        <div class="role-modal-title">
+          <span>{{ dialogType.title }}</span>
+          <a-popover placement="bottom" :overlay-style="{ maxWidth: '340px' }">
+            <template #title>{{ t('featDesc') }}</template>
+            <template #content>
+              <div class="popover-section">
+                <strong>{{ t('emailInterception') }}</strong>
+                <p>{{ t('emailInterceptionDesc') }}</p>
+              </div>
+              <div class="popover-section">
+                <strong>{{ t('availableDomains') }}</strong>
+                <p>{{ t('availableDomainsDesc') }}</p>
+              </div>
+            </template>
+            <Info :size="15" class="info-icon" />
+          </a-popover>
         </div>
-        <el-radio-group v-model="expand" size="small" @change="expandChange" class="perm-expand">
-          <el-radio-button :label="$t('expand')" :value="true"/>
-          <el-radio-button :label="$t('collapse')" :value="false"/>
-        </el-radio-group>
-        <el-tree
-            :expand-on-click-node="false"
-            :check-on-click-node="false"
-            ref="tree"
-            :data="treeList"
-            show-checkbox
-            node-key="permId"
-            :default-expand-all="expand"
-            :props="{
-              label: 'name'
-            }"
-        >
-          <template #default="{ node, data }">
-            <div>
-              <span>{{ node.label }}</span>
-              <span class="send-num" v-if="data.permKey === 'email:send'" @click.stop>
-                <el-input-number v-if="form.sendType === 'day' || form.sendType === 'count'" v-model="form.sendCount" controls-position="right" :min="0" :max="99999" size="small"
-                                 :placeholder="$t('total')">
-                </el-input-number>
-                  <el-select v-model="form.sendType" placeholder="Select" size="small"
-                             :style="`width: ${ locale === 'zh' ? 65 : 85 }px;margin-left: 5px;`">
-                    <el-option :label="$t('total')" value="count"/>
-                    <el-option :label="$t('daily')" value="day"/>
-                    <el-option :label="$t('internal')" value="internal"/>
-                    <el-option :label="$t('btnBan')" value="ban"/>
-                  </el-select>
-              </span>
-              <span class="send-num" v-if="data.permKey === 'account:add'" @click.stop>
-                <el-input-number v-model="form.accountCount" controls-position="right" :min="0" :max="99999"
-                                 size="small" :placeholder="$t('total')">
-                </el-input-number>
-              </span>
-            </div>
-          </template>
-        </el-tree>
-        <el-button class="btn" type="primary" :loading="permLoading" @click="roleFormClick"
-        >{{ $t('save') }}
-        </el-button>
+      </template>
+
+      <div class="modal-stack">
+        <a-input v-model:value="form.name" :maxlength="12" :placeholder="$t('roleName')" @press-enter="roleFormClick" />
+        <a-input v-model:value="form.description" :maxlength="30" :placeholder="$t('description')" @press-enter="roleFormClick" />
+        <a-select
+          v-model:value="form.banEmail"
+          mode="tags"
+          :open="false"
+          :token-separators="[',', '，']"
+          :placeholder="$t('emailInterception')"
+          style="width: 100%"
+          @change="sanitizeBanEmail"
+        />
+        <a-select
+          v-model:value="form.availDomain"
+          mode="multiple"
+          :options="domainOptions"
+          :placeholder="$t('availableDomains')"
+          style="width: 100%"
+        />
+        <div class="inline-row">
+          <span class="inline-label">{{ $t('order') }}</span>
+          <a-input-number v-model:value="form.sort" :min="0" :max="9999" style="width: 120px" />
+          <a-radio-group v-model:value="expand" size="small" button-style="solid" style="margin-left: auto" @change="onExpandToggle">
+            <a-radio-button :value="true">{{ $t('expand') }}</a-radio-button>
+            <a-radio-button :value="false">{{ $t('collapse') }}</a-radio-button>
+          </a-radio-group>
+        </div>
+
+        <div class="perm-tree-box">
+          <a-tree
+            checkable
+            :selectable="false"
+            :tree-data="treeList"
+            :field-names="{ key: 'permId', title: 'name', children: 'children' }"
+            v-model:checkedKeys="checkedKeys"
+            v-model:expandedKeys="expandedKeys"
+            @check="onTreeCheck"
+          >
+            <template #title="nodeData">
+              <div class="perm-node-row">
+                <span>{{ nodeData.name }}</span>
+                <span v-if="nodeData.permKey === 'email:send'" class="perm-inline-ctrl" @click.stop>
+                  <a-input-number
+                    v-if="form.sendType === 'day' || form.sendType === 'count'"
+                    v-model:value="form.sendCount"
+                    :min="0"
+                    :max="99999"
+                    size="small"
+                    style="width: 82px"
+                  />
+                  <a-select
+                    v-model:value="form.sendType"
+                    size="small"
+                    style="width: 88px"
+                    :options="[
+                      { label: $t('total'), value: 'count' },
+                      { label: $t('daily'), value: 'day' },
+                      { label: $t('internal'), value: 'internal' },
+                      { label: $t('btnBan'), value: 'ban' },
+                    ]"
+                  />
+                </span>
+                <span v-if="nodeData.permKey === 'account:add'" class="perm-inline-ctrl" @click.stop>
+                  <a-input-number
+                    v-model:value="form.accountCount"
+                    :min="0"
+                    :max="99999"
+                    size="small"
+                    style="width: 82px"
+                  />
+                </span>
+              </div>
+            </template>
+          </a-tree>
+        </div>
       </div>
-    </el-dialog>
+    </a-modal>
   </div>
 </template>
+
 <script setup>
-import {Icon} from "@iconify/vue";
-import {defineOptions, nextTick, reactive, ref} from "vue";
-import {roleAdd, roleDelete, rolePermTree, roleRoleList, roleSet, roleSetDef} from "@/request/role.js";
-import loading from '@/components/loading/index.vue';
-import {useRoleStore} from "@/store/role.js";
-import {useUserStore} from "@/store/user.js";
-import {useSettingStore} from "@/store/setting.js";
-import {isEmail, isDomain} from "@/utils/verify-utils.js";
-import {useI18n} from "vue-i18n";
+import { computed, defineOptions, reactive, ref } from 'vue'
+import { message, Modal } from 'ant-design-vue'
+import { Plus, RefreshCw, ChevronDown, Pencil, CheckCircle2, Trash2, Info } from 'lucide-vue-next'
+import { roleAdd, roleDelete, rolePermTree, roleRoleList, roleSet, roleSetDef } from '@/request/role.js'
+import { useRoleStore } from '@/store/role.js'
+import { useUserStore } from '@/store/user.js'
+import { useSettingStore } from '@/store/setting.js'
+import { isEmail, isDomain } from '@/utils/verify-utils.js'
+import { useI18n } from 'vue-i18n'
 
-defineOptions({
-  name: 'role'
-})
+defineOptions({ name: 'role' })
 
-const {domainList} = useSettingStore();
-const {t, locale} = useI18n();
-const userStore = useUserStore();
-const roleStore = useRoleStore();
+const { domainList } = useSettingStore()
+const { t } = useI18n()
+const userStore = useUserStore()
+const roleStore = useRoleStore()
+
 const roleFormShow = ref(false)
-const treeList = reactive([])
+const treeList = ref([])
 const roles = ref([])
-const tree = ref({})
 const permLoading = ref(false)
 const tableLoading = ref(false)
-const desShow = ref(true)
-const settingWidth = ref(null)
-const sortWidth = ref(null)
-const roleWidth = ref(200)
-const first = ref(true)
+const expand = ref(false)
+const checkedKeys = ref([])
+const expandedKeys = ref([])
+let chooseRole = {}
 
-const dialogType = reactive({
-  title: '',
-  type: ''
-})
+const dialogType = reactive({ title: '', type: '' })
 
 const form = reactive({
-  name: null,
-  description: null,
+  name: '',
+  description: '',
   banEmail: [],
   sendType: 'count',
   sendCount: 0,
   accountCount: 0,
   sort: 0,
   isDefault: 0,
-  availDomain: []
+  availDomain: [],
 })
 
-let domainOptions = []
+const domainOptions = computed(() =>
+  (domainList || []).map((domain) => {
+    const clean = domain.replace(/^@/, '')
+    return { label: clean, value: clean }
+  })
+)
 
-const expand = ref(false)
-
-let chooseRole = {}
+const columns = computed(() => [
+  { title: t('role'), key: 'name', minWidth: 200 },
+  { title: t('order'), key: 'sort', width: 100 },
+  { title: t('description'), dataIndex: 'description', key: 'description', ellipsis: true },
+  { title: t('tabSetting'), key: 'action', width: 110, fixed: 'right' },
+])
 
 refresh()
-
-rolePermTree().then(tree => {
-  treeList.push(...tree)
+rolePermTree().then((tree) => {
+  treeList.value = tree || []
 })
 
-domainOptions = domainList.map(domain => {
-  const cleanDomain = domain.replace(/^@/, '');
-  return {label: cleanDomain, value: cleanDomain};
-});
-
-
-function availDomainChange() {
-  const index = form.availDomain.findIndex(domain => {
-    return !domainOptions.map(option => option.value).includes(domain)
-  })
-  if (index > -1) {
-    form.availDomain.splice(index, 1)
+function collectAllKeys(nodes, acc = []) {
+  for (const n of nodes || []) {
+    acc.push(n.permId)
+    if (n.children?.length) collectAllKeys(n.children, acc)
   }
+  return acc
 }
 
-function banEmailAddTag(val) {
-  const emails = Array.from(new Set(
-      val.split(/[,，]/).map(item => item.trim()).filter(item => item)
-  ));
+function collectLeafSet(nodes, set = new Set()) {
+  for (const n of nodes || []) {
+    if (n.children?.length) collectLeafSet(n.children, set)
+    else set.add(n.permId)
+  }
+  return set
+}
 
-  form.banEmail.splice(form.banEmail.length - 1, 1)
+function buildParentMap(nodes, parentId = null, map = new Map()) {
+  for (const n of nodes || []) {
+    if (parentId !== null) map.set(n.permId, parentId)
+    if (n.children?.length) buildParentMap(n.children, n.permId, map)
+  }
+  return map
+}
 
-  emails.forEach(email => {
-    if ((isEmail(email) || isDomain(email) || email === '*') && !form.banEmail.includes(email)) {
-      form.banEmail.push(email)
+function expandPermIdsWithAncestors(keys) {
+  const parentMap = buildParentMap(treeList.value)
+  const result = new Set(keys)
+  for (const k of keys) {
+    let cur = parentMap.get(k)
+    while (cur !== undefined) {
+      result.add(cur)
+      cur = parentMap.get(cur)
     }
-  })
+  }
+  return Array.from(result)
 }
 
+function onTreeCheck(keys) {
+  checkedKeys.value = Array.isArray(keys) ? keys : keys.checked || []
+}
+
+function onExpandToggle() {
+  expandedKeys.value = expand.value ? collectAllKeys(treeList.value) : []
+}
+
+function sanitizeBanEmail(list) {
+  const valid = []
+  for (const raw of list || []) {
+    const item = String(raw).trim()
+    if ((isEmail(item) || isDomain(item) || item === '*') && !valid.includes(item)) {
+      valid.push(item)
+    }
+  }
+  form.banEmail = valid
+}
 
 function roleFormClick() {
   if (permLoading.value) return
-  if (dialogType.type === 'add') {
-    addRole()
-  } else {
-    setRole()
-  }
+  if (dialogType.type === 'add') addRole()
+  else setRole()
 }
 
 function setDef(role) {
   roleSetDef(role.roleId).then(() => {
-    ElMessage({
-      message: t('saveSuccessMsg'),
-      type: "success",
-      plain: true
-    })
+    message.success(t('saveSuccessMsg'))
     getRoleList()
   })
 }
 
 function delRole(role) {
-  ElMessageBox.confirm(t('delConfirm', {msg: role.name}), {
-    confirmButtonText: t('confirm'),
-    cancelButtonText: t('confirm'),
-    type: 'warning'
-  }).then(() => {
-    roleDelete(role.roleId).then(() => {
-      ElMessage({
-        message: t('copySuccessMsg'),
-        type: "success",
-        plain: true
+  Modal.confirm({
+    title: t('delConfirm', { msg: role.name }),
+    okText: t('confirm'),
+    cancelText: t('cancel'),
+    okType: 'danger',
+    onOk() {
+      return roleDelete(role.roleId).then(() => {
+        message.success(t('delSuccessMsg'))
+        getRoleList()
+        userStore.refreshUserList()
+        roleStore.refreshSelect()
       })
-      getRoleList()
-      userStore.refreshUserList()
-      roleStore.refreshSelect()
-    })
-  });
-}
-
-function expandChange(e) {
-  if (e) {
-    const nodes = tree.value?.store.nodesMap;
-    for (const key in nodes) {
-      nodes[key].expanded = true;
-    }
-  } else {
-    const nodes = tree.value?.store.nodesMap;
-    for (const key in nodes) {
-      nodes[key].expanded = false;
-    }
-  }
-
-}
-
-function setRole() {
-
-  if (!form.name) {
-    ElMessage({
-      message: t('emptyRoleNameMsg'),
-      type: "error",
-      plain: true
-    })
-    return
-  }
-
-  const params = {...form, roleId: chooseRole.roleId}
-  const checkedId = tree.value.getCheckedKeys()
-  const halfId = tree.value.getHalfCheckedKeys()
-  params.permIds = [...checkedId, ...halfId]
-
-  permLoading.value = true
-  roleSet(params).then(() => {
-    ElMessage({
-      message: t('saveSuccessMsg'),
-      type: "success",
-      plain: true
-    })
-
-    const names = roles.value.map(role => role.name)
-
-    if (!names.includes(params.name)) {
-      roleStore.refreshSelect()
-    }
-
-    roleFormShow.value = false
-    getRoleList()
-  }).finally(() => {
-    permLoading.value = false
+    },
   })
 }
 
+function setRole() {
+  if (!form.name) {
+    message.error(t('emptyRoleNameMsg'))
+    return
+  }
+  const params = {
+    ...form,
+    roleId: chooseRole.roleId,
+    permIds: expandPermIdsWithAncestors(checkedKeys.value),
+  }
+  permLoading.value = true
+  roleSet(params)
+    .then(() => {
+      message.success(t('saveSuccessMsg'))
+      const names = roles.value.map((r) => r.name)
+      if (!names.includes(params.name)) roleStore.refreshSelect()
+      roleFormShow.value = false
+      resetForm()
+      getRoleList()
+    })
+    .finally(() => {
+      permLoading.value = false
+    })
+}
+
+function addRole() {
+  if (!form.name) {
+    message.error(t('emptyRoleNameMsg'))
+    return
+  }
+  const params = {
+    ...form,
+    permIds: expandPermIdsWithAncestors(checkedKeys.value),
+  }
+  permLoading.value = true
+  roleAdd(params)
+    .then(() => {
+      message.success(t('addSuccessMsg'))
+      roleFormShow.value = false
+      resetForm()
+      getRoleList()
+      roleStore.refreshSelect()
+    })
+    .finally(() => {
+      permLoading.value = false
+    })
+}
+
 function resetForm() {
-  form.name = null
-  form.description = null
+  form.name = ''
+  form.description = ''
   form.sort = 0
   form.sendType = 'count'
   form.sendCount = 0
   form.accountCount = 0
   form.banEmail = []
   form.availDomain = []
-  tree.value.setCheckedKeys([])
+  checkedKeys.value = []
 }
 
 function openRoleSet(role) {
   chooseRole = role
   dialogType.title = t('changeRoleTitle')
   dialogType.type = 'set'
-  roleFormShow.value = true
   form.sort = role.sort
   form.name = role.name
   form.description = role.description
   form.sendType = role.sendType
   form.sendCount = role.sendCount
   form.accountCount = role.accountCount
-  form.banEmail = role.banEmail
-  form.availDomain = role.availDomain
-  nextTick(() => {
-    tree.value.setCheckedKeys(role.permIds)
-  })
+  form.banEmail = [...(role.banEmail || [])]
+  form.availDomain = [...(role.availDomain || [])]
+  const leafSet = collectLeafSet(treeList.value)
+  checkedKeys.value = (role.permIds || []).filter((id) => leafSet.has(id))
+  roleFormShow.value = true
 }
 
-
 function openAddRole() {
+  resetForm()
   dialogType.title = t('addRoleTitle')
   dialogType.type = 'add'
   roleFormShow.value = true
 }
 
-function addRole() {
-  const params = {...form}
-  const checkedId = tree.value.getCheckedKeys()
-  const halfId = tree.value.getHalfCheckedKeys()
-  params.permIds = [...checkedId, ...halfId]
-
-  permLoading.value = true
-  roleAdd(params).then(() => {
-    ElMessage({
-      message: t('addSuccessMsg'),
-      type: "success",
-      plain: true
-    })
-    roleFormShow.value = false
-    getRoleList()
-    roleStore.refreshSelect()
-  }).finally(() => {
-    permLoading.value = false
-  })
-}
-
-
 function refresh() {
   tableLoading.value = true
-  roles.length = 0
   getRoleList()
 }
 
 function getRoleList() {
-  roleRoleList().then(list => {
-    roles.value = list
-  }).finally(() => {
-    tableLoading.value = false
-    setTimeout(() => {
-      first.value = false
-    }, 200)
-  })
+  roleRoleList()
+    .then((list) => {
+      roles.value = list || []
+    })
+    .finally(() => {
+      tableLoading.value = false
+    })
 }
-
-function adjustWidth() {
-  desShow.value = window.innerWidth > 767
-  settingWidth.value = window.innerWidth < 480 ? (locale.value === 'en' ? 85 : 75) : null
-  sortWidth.value = window.innerWidth < 480 ? 75 : null
-  roleWidth.value = window.innerWidth < 480 ? 180 : 200
-}
-
-adjustWidth()
-
-window.onresize = () => {
-  adjustWidth()
-};
-
-
 </script>
+
 <style scoped lang="scss">
-
-.perm-box {
+.cm-admin-page {
   height: 100%;
-  overflow: hidden;
   width: 100%;
-
-  .perm-scrollbar {
-    height: 100%;
-  }
+  display: flex;
+  flex-direction: column;
+  background: var(--cm-bg-list);
+  overflow: hidden;
 }
 
-.send-num {
-  margin-left: 10px;
-
-  .el-input-number {
-    width: 95px;
-  }
-}
-
-.def-tag {
-  margin-left: 10px;
-  height: 20px;
-}
-
-.header-actions {
-  padding: 9px 15px;
+.admin-toolbar {
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--cm-border);
+  background: var(--cm-bg-surface);
   display: flex;
   align-items: center;
-  gap: 18px;
-  box-shadow: var(--header-actions-border);
-  font-size: 18px;
-
-  .search {
-    :deep(.el-input-group) {
-      height: 28px;
-    }
-
-    :deep(.el-input__inner) {
-      height: 28px;
-    }
-  }
-
-  .icon {
-    cursor: pointer;
-  }
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
 }
 
-.warning {
-  position: relative;
-  left: 5px;
-  top: 2px;
-  color: gray;
+.toolbar-left,
+.toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-ic,
+.menu-ic {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1;
+}
+
+.admin-table-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 20px 28px;
+}
+
+.role-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.role-title {
+  font-weight: 500;
+  color: var(--cm-text-primary);
+}
+
+.role-modal-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.info-icon {
+  color: var(--cm-text-muted);
   cursor: pointer;
+
+  &:hover {
+    color: var(--cm-accent);
+  }
 }
 
-:deep(.description) {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.popover-section {
+  font-size: 12.5px;
+  margin-bottom: 8px;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+
+  p {
+    margin-top: 2px;
+    color: var(--cm-text-secondary);
+  }
 }
 
-.loading {
-  height: calc(100% - 41px);
-  width: 100%;
+.modal-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 6px;
+}
+
+.inline-row {
   display: flex;
   align-items: center;
-  justify-content: center;
-  position: absolute;
-  background: var(--loadding-background);
-  z-index: 2;
+  gap: 10px;
 }
 
-.loading-show {
-  transition: all 200ms ease 200ms;
-  opacity: 1;
+.inline-label {
+  font-size: 13px;
+  color: var(--cm-text-secondary);
 }
 
-.loading-hide {
-  pointer-events: none;
-  transition: var(--loading-hide-transition);
-  opacity: 0;
+.perm-tree-box {
+  max-height: 300px;
+  overflow-y: auto;
+  padding: 8px 10px;
+  border-radius: var(--cm-radius-sm);
+  border: 1px solid var(--cm-border);
+  background: var(--cm-bg-list);
 }
 
-.role-name {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.perm-node-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
-.description {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-
-:deep(.el-segmented--small .el-segmented__item) {
-  border-radius: 8px !important;
-  overflow: hidden;
-}
-
-.dialog-box {
-  .dialog-input {
-    margin-bottom: 15px !important;
-  }
-}
-
-.perm-expand {
-  margin-bottom: 5px;
-  --el-border-radius-base: 4px;
-  position: relative;
-  bottom: 5px;
-}
-
-
-:deep(.el-dialog) {
-  margin-bottom: 20px !important;
-  width: 460px !important;
-  @media (max-width: 500px) {
-    width: calc(100% - 40px) !important;
-    margin-right: 20px !important;
-    margin-left: 20px !important;
-
-  }
-}
-
-:deep(.el-scrollbar__view) {
-  height: 100%;
-}
-
-.btn {
-  width: 100%;
-  margin-top: 15px;
+.perm-inline-ctrl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 </style>

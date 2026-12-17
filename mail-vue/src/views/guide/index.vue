@@ -1,15 +1,15 @@
 <template>
-  <div class="cm-guide-page">
-    <el-scrollbar height="100%">
+  <div ref="pageRef" class="cm-guide-page">
+    <div class="guide-scroll">
       <div class="guide-wrap">
         <header class="guide-hero">
           <h1>{{ $t('guideTitle') }}</h1>
         </header>
 
         <!-- 1. 多邮箱与 + 号子地址 -->
-        <section class="guide-card">
+        <section id="guide-alias" class="guide-card">
           <div class="card-head">
-            <Icon icon="lucide:layers" width="17" height="17" class="head-ic" />
+            <Layers :size="17" class="head-ic" />
             <h2>{{ $t('guideAliasTitle') }}</h2>
           </div>
 
@@ -22,24 +22,26 @@
             <div class="plus-playground" v-if="userStore.user?.email">
               <div class="play-inputs">
                 <span class="cm-mono play-base">{{ basePrefix }}+</span>
-                <el-input v-model="plusTag" size="small" placeholder="github" style="width: 140px" />
+                <a-input v-model:value="plusTag" size="small" placeholder="github" style="width: 140px" />
                 <span class="cm-mono play-base">@{{ baseDomain }}</span>
               </div>
               <div class="play-result">
                 <code class="cm-mono">{{ generatedPlusEmail }}</code>
-                <el-button size="small" type="primary" plain @click="copyText(generatedPlusEmail)">
-                  <Icon icon="lucide:copy" width="13" height="13" style="margin-right: 4px" />
-                  {{ $t('copy') }}
-                </el-button>
+                <a-button size="small" type="primary" ghost @click="copyText(generatedPlusEmail)">
+                  <span class="btn-ic-wrap">
+                    <Copy :size="13" />
+                    {{ $t('copy') }}
+                  </span>
+                </a-button>
               </div>
             </div>
           </div>
         </section>
 
         <!-- 2. 键盘快捷键 -->
-        <section class="guide-card">
+        <section id="guide-shortcuts" class="guide-card">
           <div class="card-head">
-            <Icon icon="lucide:keyboard" width="17" height="17" class="head-ic" />
+            <Keyboard :size="17" class="head-ic" />
             <h2>{{ $t('guideShortcutTitle') }}</h2>
           </div>
 
@@ -57,9 +59,9 @@
         </section>
 
         <!-- 3. 管理员：RBAC 权限与邀请码 -->
-        <section v-if="isAdmin" class="guide-card">
+        <section id="guide-roles" v-if="isAdmin" class="guide-card">
           <div class="card-head">
-            <Icon icon="lucide:shield-check" width="17" height="17" class="head-ic" />
+            <ShieldCheck :size="17" class="head-ic" />
             <h2>{{ $t('guideRoleTitle') }}</h2>
           </div>
           <div class="card-body">
@@ -73,9 +75,9 @@
         </section>
 
         <!-- 4. 管理员：Cloudflare 绑定速查 -->
-        <section v-if="isAdmin" class="guide-card">
+        <section id="guide-cloudflare" v-if="isAdmin" class="guide-card">
           <div class="card-head">
-            <Icon icon="lucide:cloud-cog" width="17" height="17" class="head-ic" />
+            <CloudCog :size="17" class="head-ic" />
             <h2>{{ $t('guideCfTitle') }}</h2>
           </div>
           <div class="card-body">
@@ -89,61 +91,85 @@
             </div>
 
             <div class="quick-links">
-              <el-button type="primary" plain size="small" @click="router.push({ name: 'sys-setting', query: { tab: 'storage' } })">
+              <a-button type="primary" ghost size="small" @click="router.push({ name: 'sys-setting', query: { tab: 'storage' } })">
                 {{ $t('catStorage') }}
-              </el-button>
-              <el-button plain size="small" @click="router.push({ name: 'sys-setting', query: { tab: 'openapi' } })">
+              </a-button>
+              <a-button size="small" @click="router.push({ name: 'sys-setting', query: { tab: 'openapi' } })">
                 {{ $t('catOpenApi') }}
-              </el-button>
-              <el-button plain size="small" @click="router.push({ name: 'analysis' })">
+              </a-button>
+              <a-button size="small" @click="router.push({ name: 'analysis' })">
                 {{ $t('setupChecklistTitle') }}
-              </el-button>
+              </a-button>
             </div>
           </div>
         </section>
       </div>
-    </el-scrollbar>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { computed, defineOptions, ref } from 'vue';
-import { Icon } from '@iconify/vue';
-import { useRouter } from 'vue-router';
-import { useI18n } from 'vue-i18n';
-import { useUserStore } from '@/store/user.js';
-import { hasPerm } from '@/perm/perm.js';
+import { computed, defineOptions, onMounted, onUnmounted, ref } from 'vue'
+import { gsap } from 'gsap'
+import { message } from 'ant-design-vue'
+import { Layers, Copy, Keyboard, ShieldCheck, CloudCog } from 'lucide-vue-next'
+import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
+import { useUserStore } from '@/store/user.js'
+import { hasPerm } from '@/perm/perm.js'
+import { animateStagger } from '@/utils/motion.js'
 
-defineOptions({ name: 'guide' });
+defineOptions({ name: 'guide' })
 
-const { t } = useI18n();
-const router = useRouter();
-const userStore = useUserStore();
+const { t } = useI18n()
+const router = useRouter()
+const userStore = useUserStore()
 
-const plusTag = ref('github');
+const pageRef = ref(null)
+const plusTag = ref('github')
+let gsapCtx = null
+
+onMounted(() => {
+  if (!pageRef.value) return
+  gsapCtx = gsap.context(() => {
+    animateStagger('.guide-card', { y: 10, duration: 0.24, stagger: 0.045 })
+  }, pageRef.value)
+})
+
+onUnmounted(() => {
+  gsapCtx?.revert()
+})
 
 const isAdmin = computed(() =>
-  ['setting:query', 'role:query', 'user:query', 'analysis:query'].some(k => hasPerm(k))
-);
+  ['setting:query', 'role:query', 'user:query', 'analysis:query'].some((k) => hasPerm(k))
+)
 
-const basePrefix = computed(() => (userStore.user?.email || 'name@example.com').split('@')[0]);
-const baseDomain = computed(() => (userStore.user?.email || 'name@example.com').split('@')[1] || 'example.com');
+const basePrefix = computed(() => (userStore.user?.email || 'name@example.com').split('@')[0])
+const baseDomain = computed(() => (userStore.user?.email || 'name@example.com').split('@')[1] || 'example.com')
 const generatedPlusEmail = computed(() => {
-  const tag = plusTag.value.trim().replace(/[^a-zA-Z0-9._-]/g, '');
-  return tag ? `${basePrefix.value}+${tag}@${baseDomain.value}` : `${basePrefix.value}@${baseDomain.value}`;
-});
+  const tag = plusTag.value.trim().replace(/[^a-zA-Z0-9._-]/g, '')
+  return tag ? `${basePrefix.value}+${tag}@${baseDomain.value}` : `${basePrefix.value}@${baseDomain.value}`
+})
 
 async function copyText(text) {
-  await navigator.clipboard?.writeText(text);
-  ElMessage({ message: t('copySuccessMsg'), type: 'success', plain: true });
+  await navigator.clipboard?.writeText(text)
+  message.success(t('copySuccessMsg'))
 }
 </script>
 
 <style scoped lang="scss">
 .cm-guide-page {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
   height: 100%;
   background: var(--cm-bg-list);
   overflow: hidden;
+}
+
+.guide-scroll {
+  height: 100%;
+  overflow-y: auto;
 }
 
 .guide-wrap {
@@ -188,6 +214,7 @@ async function copyText(text) {
   h2 {
     font-size: 14.5px;
     font-weight: 600;
+    line-height: 1.2;
     color: var(--cm-text-primary);
   }
 }
@@ -247,6 +274,13 @@ async function copyText(text) {
     font-weight: 600;
     padding: 3px 8px;
   }
+}
+
+.btn-ic-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  line-height: 1;
 }
 
 .kbd-table {

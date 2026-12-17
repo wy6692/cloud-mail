@@ -1,12 +1,9 @@
-import {defineConfig, loadEnv} from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import path from 'path'
-import AutoImport from 'unplugin-auto-import/vite'
-import Components from 'unplugin-vue-components/vite'
-import {ElementPlusResolver} from 'unplugin-vue-components/resolvers'
-import {VitePWA} from 'vite-plugin-pwa';
+import { VitePWA } from 'vite-plugin-pwa'
 
-export default defineConfig(({mode}) => {
+export default defineConfig(({ mode }) => {
     const env = loadEnv(mode, process.cwd(), 'VITE')
     return {
         server: {
@@ -15,18 +12,19 @@ export default defineConfig(({mode}) => {
             hmr: true,
         },
         base: env.VITE_STATIC_URL || '/',
-        plugins: [vue(),
+        plugins: [
+            vue(),
             VitePWA({
                 injectRegister: 'script-defer',
                 manifest: {
-                    name: env.VITE_PWA_NAME,
-                    short_name: env.VITE_PWA_NAME,
-                    background_color: '#FFFFFF',
-                    theme_color: '#FFFFFF',
+                    name: env.VITE_PWA_NAME || 'FousMail',
+                    short_name: env.VITE_PWA_NAME || 'FousMail',
+                    background_color: '#FAFAF8',
+                    theme_color: '#F4F3EF',
                     icons: [
                         {
                             src: 'mail-pwa.png',
-                            sizes: '192x192',
+                            sizes: '512x512',
                             type: 'image/png',
                         }
                     ],
@@ -39,12 +37,6 @@ export default defineConfig(({mode}) => {
                     cleanupOutdatedCaches: true,
                 }
             }),
-            AutoImport({
-                resolvers: [ElementPlusResolver()],
-            }),
-            Components({
-                resolvers: [ElementPlusResolver()],
-            })
         ],
         resolve: {
             alias: {

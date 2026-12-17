@@ -2,10 +2,11 @@
   <div class="cm-guide-box" :class="{ 'is-open': open }">
     <button type="button" class="guide-toggle" @click="open = !open">
       <div class="guide-toggle-left">
-        <Icon icon="lucide:book-open-text" width="14" height="14" class="guide-ic" />
+        <BookOpenText :size="14" class="guide-ic" />
         <span>{{ title }}</span>
       </div>
-      <Icon :icon="open ? 'lucide:chevron-up' : 'lucide:chevron-down'" width="14" height="14" class="guide-arrow" />
+      <ChevronUp v-if="open" :size="14" class="guide-arrow" />
+      <ChevronDown v-else :size="14" class="guide-arrow" />
     </button>
     <div v-if="open" class="guide-content">
       <slot />
@@ -14,15 +15,15 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
-import { Icon } from '@iconify/vue';
+import { ref } from 'vue'
+import { BookOpenText, ChevronUp, ChevronDown } from 'lucide-vue-next'
 
 const props = defineProps({
   title: { type: String, required: true },
-  defaultOpen: { type: Boolean, default: false }
-});
+  defaultOpen: { type: Boolean, default: false },
+})
 
-const open = ref(props.defaultOpen);
+const open = ref(props.defaultOpen)
 </script>
 
 <style scoped lang="scss">
@@ -60,6 +61,7 @@ const open = ref(props.defaultOpen);
   display: inline-flex;
   align-items: center;
   gap: 7px;
+  line-height: 1.2;
 }
 
 .guide-arrow {

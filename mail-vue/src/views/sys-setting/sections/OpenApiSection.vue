@@ -12,7 +12,7 @@
             <strong>{{ $t('apiStepToken') }}</strong>
             <code class="method-pill">POST /api/public/genToken</code>
             <button type="button" class="copy-code-btn" @click="copyCode(curlGenToken)">
-              <Icon icon="lucide:copy" width="12" height="12" /> {{ $t('copy') }}
+              <Copy :size="12" /> {{ $t('copy') }}
             </button>
           </div>
           <pre class="code-block">{{ curlGenToken }}</pre>
@@ -24,7 +24,7 @@
             <strong>{{ $t('apiStepQuery') }}</strong>
             <code class="method-pill">POST /api/public/emailList</code>
             <button type="button" class="copy-code-btn" @click="copyCode(curlEmailList)">
-              <Icon icon="lucide:copy" width="12" height="12" /> {{ $t('copy') }}
+              <Copy :size="12" /> {{ $t('copy') }}
             </button>
           </div>
           <pre class="code-block">{{ curlEmailList }}</pre>
@@ -36,7 +36,7 @@
             <strong>{{ $t('apiStepAddUser') }}</strong>
             <code class="method-pill">POST /api/public/addUser</code>
             <button type="button" class="copy-code-btn" @click="copyCode(curlAddUser)">
-              <Icon icon="lucide:copy" width="12" height="12" /> {{ $t('copy') }}
+              <Copy :size="12" /> {{ $t('copy') }}
             </button>
           </div>
           <pre class="code-block">{{ curlAddUser }}</pre>
@@ -47,29 +47,30 @@
 </template>
 
 <script setup>
-import { Icon } from '@iconify/vue';
-import { useI18n } from 'vue-i18n';
+import { message } from 'ant-design-vue'
+import { Copy } from 'lucide-vue-next'
+import { useI18n } from 'vue-i18n'
 
-const { t } = useI18n();
-const origin = window.location.origin;
+const { t } = useI18n()
+const origin = window.location.origin
 
 const curlGenToken = `curl -X POST "${origin}/api/public/genToken" \\
   -H "Content-Type: application/json" \\
-  -d '{"email":"admin@example.com","password":"your-password"}'`;
+  -d '{"email":"admin@example.com","password":"your-password"}'`
 
 const curlEmailList = `curl -X POST "${origin}/api/public/emailList" \\
   -H "Content-Type: application/json" \\
   -H "Authorization: YOUR_PUBLIC_TOKEN" \\
-  -d '{"toEmail":"test@example.com","size":10,"timeSort":"desc"}'`;
+  -d '{"toEmail":"test@example.com","size":10,"timeSort":"desc"}'`
 
 const curlAddUser = `curl -X POST "${origin}/api/public/addUser" \\
   -H "Content-Type: application/json" \\
   -H "Authorization: YOUR_PUBLIC_TOKEN" \\
-  -d '{"list":[{"email":"user1@example.com","password":"password123"}]}'`;
+  -d '{"list":[{"email":"user1@example.com","password":"password123"}]}'`
 
 async function copyCode(text) {
-  await navigator.clipboard?.writeText(text);
-  ElMessage({ message: t('copySuccessMsg'), type: 'success', plain: true });
+  await navigator.clipboard?.writeText(text)
+  message.success(t('copySuccessMsg'))
 }
 </script>
 
@@ -146,12 +147,14 @@ async function copyCode(text) {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 9px;
+  height: 24px;
+  padding: 0 9px;
   border-radius: 4px;
   border: 1px solid var(--cm-border);
   background: var(--cm-bg-list);
   color: var(--cm-text-secondary);
   font-size: 12px;
+  line-height: 1;
   cursor: pointer;
 
   &:hover {

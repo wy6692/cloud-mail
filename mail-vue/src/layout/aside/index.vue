@@ -1,251 +1,192 @@
 <template>
   <aside class="cm-sidebar">
-    <!-- 顶部品牌 + Fastmail 风格工作区切换器 -->
+    <!-- 顶部品牌 + 工作区切换 -->
     <div class="cm-sidebar-top">
-      <el-dropdown trigger="click" placement="bottom-start" popper-class="cm-workspace-popper" @command="switchWorkspace">
+      <a-dropdown :trigger="['click']" placement="bottomLeft">
         <button type="button" class="cm-workspace-btn">
-          <img class="brand-logo" :src="logoUrl" alt="" />
+          <img class="brand-logo" :src="logoUrl" alt="FousMail" />
           <div class="brand-meta">
             <span class="brand-name">{{ settingStore.settings.title || 'FousMail' }}</span>
-            <span class="brand-mode">
-              {{ currentWorkspaceLabel }}
-            </span>
+            <span class="brand-mode">{{ currentWorkspaceLabel }}</span>
           </div>
-          <Icon icon="lucide:chevrons-up-down" width="14" height="14" class="brand-chevron" />
+          <ChevronsUpDown :size="14" class="brand-chevron" />
         </button>
-        <template #dropdown>
-          <el-dropdown-menu>
-            <el-dropdown-item command="mail">
-              <div class="ws-item" :class="{ 'is-current': activeWorkspace === 'mail' }">
-                <Icon icon="lucide:inbox" width="15" height="15" />
+        <template #overlay>
+          <a-menu class="cm-ws-menu" @click="({ key }) => switchWorkspace(key)">
+            <a-menu-item key="mail">
+              <div class="ws-item">
+                <Inbox :size="15" />
                 <div class="ws-item-text">
                   <div class="ws-item-title">{{ $t('workspaceMail') }}</div>
                   <div class="ws-item-desc">{{ $t('workspaceMailDesc') }}</div>
                 </div>
-                <Icon v-if="activeWorkspace === 'mail'" icon="lucide:check" width="14" height="14" class="ws-check" />
+                <Check v-if="activeWorkspace === 'mail'" :size="14" class="ws-check" />
               </div>
-            </el-dropdown-item>
-            <el-dropdown-item v-if="hasAdminAccess" command="admin">
-              <div class="ws-item" :class="{ 'is-current': activeWorkspace === 'admin' }">
-                <Icon icon="lucide:sliders-horizontal" width="15" height="15" />
+            </a-menu-item>
+            <a-menu-item v-if="hasAdminAccess" key="admin">
+              <div class="ws-item">
+                <SlidersHorizontal :size="15" />
                 <div class="ws-item-text">
                   <div class="ws-item-title">{{ $t('workspaceAdmin') }}</div>
                   <div class="ws-item-desc">{{ $t('workspaceAdminDesc') }}</div>
                 </div>
-                <Icon v-if="activeWorkspace === 'admin'" icon="lucide:check" width="14" height="14" class="ws-check" />
+                <Check v-if="activeWorkspace === 'admin'" :size="14" class="ws-check" />
               </div>
-            </el-dropdown-item>
-            <el-dropdown-item divided command="guide">
-              <div class="ws-item" :class="{ 'is-current': activeWorkspace === 'guide' }">
-                <Icon icon="lucide:book-open" width="15" height="15" />
+            </a-menu-item>
+            <a-menu-divider />
+            <a-menu-item key="guide">
+              <div class="ws-item">
+                <BookOpen :size="15" />
                 <div class="ws-item-text">
                   <div class="ws-item-title">{{ $t('workspaceGuide') }}</div>
                   <div class="ws-item-desc">{{ $t('workspaceGuideDesc') }}</div>
                 </div>
-                <Icon v-if="activeWorkspace === 'guide'" icon="lucide:check" width="14" height="14" class="ws-check" />
+                <Check v-if="activeWorkspace === 'guide'" :size="14" class="ws-check" />
               </div>
-            </el-dropdown-item>
-          </el-dropdown-menu>
+            </a-menu-item>
+          </a-menu>
         </template>
-      </el-dropdown>
+      </a-dropdown>
     </div>
 
-    <!-- 模式一：邮箱工作区 -->
+    <!-- 邮箱工作区 -->
     <template v-if="activeWorkspace === 'mail'">
       <div class="cm-compose-wrap" v-perm="'email:send'">
-        <button type="button" class="cm-compose-btn" @click="openCompose">
-          <Icon icon="lucide:pen-line" width="15" height="15" />
-          <span>{{ $t('compose') }}</span>
-        </button>
+        <a-button type="primary" block class="cm-compose-btn" @click="openCompose">
+          <template #icon><PenLine :size="15" /></template>
+          {{ $t('compose') }}
+        </a-button>
       </div>
 
       <nav class="cm-nav-group">
-        <button
-          type="button"
-          class="cm-nav-item"
-          :class="{ 'is-active': isNavActive('email', 'inbox') }"
-          @click="go('email')"
-        >
-          <Icon icon="lucide:inbox" width="16" height="16" class="nav-icon" />
+        <button type="button" class="cm-nav-item" :class="{ 'is-active': isNavActive('email', 'inbox') }" @click="go('email')">
+          <Inbox :size="16" class="nav-icon" />
           <span class="nav-label">{{ $t('inbox') }}</span>
           <span v-if="uiStore.asideCount.email > 0" class="nav-badge cm-tabular">{{ uiStore.asideCount.email }}</span>
         </button>
 
-        <button
-          type="button"
-          class="cm-nav-item"
-          :class="{ 'is-active': isNavActive('star', 'starred') }"
-          @click="go('star')"
-        >
-          <Icon icon="lucide:star" width="16" height="16" class="nav-icon" />
+        <button type="button" class="cm-nav-item" :class="{ 'is-active': isNavActive('star', 'starred') }" @click="go('star')">
+          <Star :size="16" class="nav-icon" />
           <span class="nav-label">{{ $t('starred') }}</span>
         </button>
 
-        <button
-          v-perm="'email:send'"
-          type="button"
-          class="cm-nav-item"
-          :class="{ 'is-active': isNavActive('send', 'sent') }"
-          @click="go('send')"
-        >
-          <Icon icon="lucide:send" width="16" height="16" class="nav-icon" />
+        <button v-perm="'email:send'" type="button" class="cm-nav-item" :class="{ 'is-active': isNavActive('send', 'sent') }" @click="go('send')">
+          <Send :size="16" class="nav-icon" />
           <span class="nav-label">{{ $t('sent') }}</span>
         </button>
 
-        <button
-          v-perm="'email:send'"
-          type="button"
-          class="cm-nav-item"
-          :class="{ 'is-active': route.meta.name === 'draft' }"
-          @click="go('draft')"
-        >
-          <Icon icon="lucide:file-edit" width="16" height="16" class="nav-icon" />
+        <button v-perm="'email:send'" type="button" class="cm-nav-item" :class="{ 'is-active': route.meta.name === 'draft' }" @click="go('draft')">
+          <FileEdit :size="16" class="nav-icon" />
           <span class="nav-label">{{ $t('drafts') }}</span>
         </button>
       </nav>
 
-      <!-- 内嵌多邮箱账号区（仅在有 account:query 权限且开启多邮箱时展示） -->
       <AccountPanel v-if="showAccountSection" />
       <div v-else class="cm-flex-spacer" />
     </template>
 
-    <!-- 模式二：管理控制台 -->
+    <!-- 管理控制台 -->
     <template v-else-if="activeWorkspace === 'admin'">
       <div class="cm-back-mail-wrap">
-        <button type="button" class="cm-back-mail-btn" @click="switchWorkspace('mail')">
-          <Icon icon="lucide:arrow-left" width="14" height="14" />
-          <span>{{ $t('backToMailbox') }}</span>
-        </button>
+        <a-button block class="cm-back-mail-btn" @click="switchWorkspace('mail')">
+          <template #icon><ArrowLeft :size="14" /></template>
+          {{ $t('backToMailbox') }}
+        </a-button>
       </div>
 
-      <el-scrollbar class="cm-admin-scroll">
+      <div class="cm-admin-scroll">
         <div class="cm-nav-section-label">{{ $t('adminOverviewGroup') }}</div>
         <nav class="cm-nav-group">
-          <button
-            v-perm="'analysis:query'"
-            type="button"
-            class="cm-nav-item"
-            :class="{ 'is-active': route.meta.name === 'analysis' }"
-            @click="go('analysis')"
-          >
-            <Icon icon="lucide:bar-chart-3" width="16" height="16" class="nav-icon" />
+          <button v-perm="'analysis:query'" type="button" class="cm-nav-item" :class="{ 'is-active': route.meta.name === 'analysis' }" @click="go('analysis')">
+            <BarChart3 :size="16" class="nav-icon" />
             <span class="nav-label">{{ $t('analytics') }}</span>
           </button>
-
-          <button
-            v-perm="'all-email:query'"
-            type="button"
-            class="cm-nav-item"
-            :class="{ 'is-active': isNavActive('all-email', 'all-mail') }"
-            @click="go('all-email')"
-          >
-            <Icon icon="lucide:mails" width="16" height="16" class="nav-icon" />
+          <button v-perm="'all-email:query'" type="button" class="cm-nav-item" :class="{ 'is-active': isNavActive('all-email', 'all-mail') }" @click="go('all-email')">
+            <Mails :size="16" class="nav-icon" />
             <span class="nav-label">{{ $t('allMail') }}</span>
           </button>
         </nav>
 
         <div class="cm-nav-section-label">{{ $t('adminAccessGroup') }}</div>
         <nav class="cm-nav-group">
-          <button
-            v-perm="'user:query'"
-            type="button"
-            class="cm-nav-item"
-            :class="{ 'is-active': route.meta.name === 'user' }"
-            @click="go('user')"
-          >
-            <Icon icon="lucide:users" width="16" height="16" class="nav-icon" />
+          <button v-perm="'user:query'" type="button" class="cm-nav-item" :class="{ 'is-active': route.meta.name === 'user' }" @click="go('user')">
+            <Users :size="16" class="nav-icon" />
             <span class="nav-label">{{ $t('allUsers') }}</span>
           </button>
-
-          <button
-            v-perm="'role:query'"
-            type="button"
-            class="cm-nav-item"
-            :class="{ 'is-active': route.meta.name === 'role' }"
-            @click="go('role')"
-          >
-            <Icon icon="lucide:shield-check" width="16" height="16" class="nav-icon" />
+          <button v-perm="'role:query'" type="button" class="cm-nav-item" :class="{ 'is-active': route.meta.name === 'role' }" @click="go('role')">
+            <ShieldCheck :size="16" class="nav-icon" />
             <span class="nav-label">{{ $t('permissions') }}</span>
           </button>
-
-          <button
-            v-perm="'reg-key:query'"
-            type="button"
-            class="cm-nav-item"
-            :class="{ 'is-active': route.meta.name === 'reg-key' }"
-            @click="go('reg-key')"
-          >
-            <Icon icon="lucide:key-round" width="16" height="16" class="nav-icon" />
+          <button v-perm="'reg-key:query'" type="button" class="cm-nav-item" :class="{ 'is-active': route.meta.name === 'reg-key' }" @click="go('reg-key')">
+            <KeyRound :size="16" class="nav-icon" />
             <span class="nav-label">{{ $t('inviteCode') }}</span>
           </button>
         </nav>
 
         <div class="cm-nav-section-label">{{ $t('adminPlatformGroup') }}</div>
         <nav class="cm-nav-group">
-          <button
-            v-perm="'setting:query'"
-            type="button"
-            class="cm-nav-item"
-            :class="{ 'is-active': route.meta.name === 'sys-setting' }"
-            @click="go('sys-setting')"
-          >
-            <Icon icon="lucide:settings" width="16" height="16" class="nav-icon" />
+          <button v-perm="'setting:query'" type="button" class="cm-nav-item" :class="{ 'is-active': route.meta.name === 'sys-setting' }" @click="go('sys-setting')">
+            <Settings :size="16" class="nav-icon" />
             <span class="nav-label">{{ $t('SystemSettings') }}</span>
           </button>
         </nav>
-      </el-scrollbar>
+      </div>
     </template>
 
-    <!-- 模式三：使用指南 -->
+    <!-- 使用指南 -->
     <template v-else>
       <div class="cm-back-mail-wrap">
-        <button type="button" class="cm-back-mail-btn" @click="switchWorkspace('mail')">
-          <Icon icon="lucide:arrow-left" width="14" height="14" />
-          <span>{{ $t('backToMailbox') }}</span>
-        </button>
+        <a-button block class="cm-back-mail-btn" @click="switchWorkspace('mail')">
+          <template #icon><ArrowLeft :size="14" /></template>
+          {{ $t('backToMailbox') }}
+        </a-button>
       </div>
+      <nav class="cm-nav-group">
+        <button type="button" class="cm-nav-item" @click="scrollToGuide('guide-alias')">
+          <Layers :size="15" class="nav-icon" />
+          <span class="nav-label">{{ $t('guideAliasTitle') }}</span>
+        </button>
+        <button type="button" class="cm-nav-item" @click="scrollToGuide('guide-shortcuts')">
+          <Keyboard :size="15" class="nav-icon" />
+          <span class="nav-label">{{ $t('guideShortcutTitle') }}</span>
+        </button>
+        <button v-if="hasAdminAccess" type="button" class="cm-nav-item" @click="scrollToGuide('guide-roles')">
+          <ShieldCheck :size="15" class="nav-icon" />
+          <span class="nav-label">{{ $t('guideRoleTitle') }}</span>
+        </button>
+        <button v-if="hasAdminAccess" type="button" class="cm-nav-item" @click="scrollToGuide('guide-cloudflare')">
+          <CloudCog :size="15" class="nav-icon" />
+          <span class="nav-label">{{ $t('guideCfTitle') }}</span>
+        </button>
+      </nav>
       <div class="cm-flex-spacer" />
     </template>
 
-    <!-- 底部常驻实用栏：管理入口(快捷) / 指南 / 个人设置 / 暗亮切换 -->
+    <!-- 底部栏 -->
     <div class="cm-sidebar-footer">
       <div class="footer-links">
-        <button
-          v-if="hasAdminAccess && activeWorkspace !== 'admin'"
-          type="button"
-          class="footer-btn"
-          @click="switchWorkspace('admin')"
-        >
-          <Icon icon="lucide:sliders-horizontal" width="15" height="15" />
+        <button v-if="hasAdminAccess && activeWorkspace !== 'admin'" type="button" class="footer-btn" @click="switchWorkspace('admin')">
+          <SlidersHorizontal :size="15" />
           <span>{{ $t('workspaceAdmin') }}</span>
         </button>
 
-        <button
-          type="button"
-          class="footer-btn"
-          :class="{ 'is-active': route.meta.name === 'guide' }"
-          @click="go('guide')"
-        >
-          <Icon icon="lucide:book-open" width="15" height="15" />
+        <button type="button" class="footer-btn" :class="{ 'is-active': route.meta.name === 'guide' }" @click="go('guide')">
+          <BookOpen :size="15" />
           <span>{{ $t('guideNav') }}</span>
         </button>
 
         <div class="footer-bottom-row">
-          <button
-            type="button"
-            class="footer-btn footer-btn--grow"
-            :class="{ 'is-active': route.meta.name === 'setting' }"
-            @click="go('setting')"
-          >
-            <Icon icon="lucide:settings" width="15" height="15" />
+          <button type="button" class="footer-btn footer-btn--grow" :class="{ 'is-active': route.meta.name === 'setting' }" @click="go('setting')">
+            <Settings :size="15" />
             <span>{{ $t('settings') }}</span>
           </button>
 
-          <el-tooltip :content="uiStore.dark ? $t('lightTheme') : $t('darkTheme')" placement="top">
-            <button type="button" class="theme-toggle-btn" @click="uiStore.toggleDark()">
-              <Icon :icon="uiStore.dark ? 'lucide:sun' : 'lucide:moon'" width="15" height="15" />
+          <a-tooltip :title="uiStore.dark ? $t('lightTheme') : $t('darkTheme')" placement="top">
+            <button type="button" class="theme-toggle-btn" @click="toggleDarkTheme($event)">
+              <Sun v-if="uiStore.dark" :size="15" />
+              <Moon v-else :size="15" />
             </button>
-          </el-tooltip>
+          </a-tooltip>
         </div>
       </div>
     </div>
@@ -256,12 +197,17 @@
 import router from "@/router/index.js";
 import { computed } from "vue";
 import { useRoute } from "vue-router";
-import { Icon } from "@iconify/vue";
+import {
+  ChevronsUpDown, Inbox, SlidersHorizontal, BookOpen, Check, PenLine,
+  Star, Send, FileEdit, ArrowLeft, BarChart3, Mails, Users, ShieldCheck,
+  KeyRound, Settings, Sun, Moon, Layers, Keyboard, CloudCog
+} from "lucide-vue-next";
 import { useSettingStore } from "@/store/setting.js";
 import { useUiStore } from "@/store/ui.js";
 import { hasPerm } from "@/perm/perm.js";
 import { useI18n } from "vue-i18n";
 import AccountPanel from "@/layout/account/index.vue";
+import { animatePop } from "@/utils/motion.js";
 
 const { t } = useI18n();
 const settingStore = useSettingStore();
@@ -269,7 +215,6 @@ const uiStore = useUiStore();
 const route = useRoute();
 
 const logoUrl = `${import.meta.env.BASE_URL}logo.svg`;
-
 const ADMIN_ROUTES = ['analysis', 'user', 'all-email', 'role', 'reg-key', 'sys-setting'];
 
 const hasAdminAccess = computed(() =>
@@ -290,9 +235,9 @@ const currentWorkspaceLabel = computed(() => {
   return t('workspaceMail');
 });
 
-const showAccountSection = computed(() => {
-  return hasPerm('account:query') && settingStore.settings.manyEmail === 0;
-});
+const showAccountSection = computed(() =>
+  hasPerm('account:query') && settingStore.settings.manyEmail === 0
+);
 
 function isNavActive(routeName, mailboxParam) {
   if (route.meta.name === routeName) return true;
@@ -308,17 +253,20 @@ function openCompose() {
   uiStore.writerRef?.open();
 }
 
+function scrollToGuide(id) {
+  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function toggleDarkTheme(e) {
+  animatePop(e?.currentTarget?.querySelector('svg'));
+  uiStore.toggleDark();
+}
+
 function switchWorkspace(target) {
-  if (target === 'mail') {
-    router.push({ name: 'email' });
-    return;
-  }
-  if (target === 'guide') {
-    router.push({ name: 'guide' });
-    return;
-  }
+  if (target === 'mail') return router.push({ name: 'email' });
+  if (target === 'guide') return router.push({ name: 'guide' });
   if (target === 'admin') {
-    const firstAdminRoute = [
+    const first = [
       { perm: 'analysis:query', name: 'analysis' },
       { perm: 'setting:query', name: 'sys-setting' },
       { perm: 'all-email:query', name: 'all-email' },
@@ -326,9 +274,7 @@ function switchWorkspace(target) {
       { perm: 'role:query', name: 'role' },
       { perm: 'reg-key:query', name: 'reg-key' }
     ].find(item => hasPerm(item.perm));
-    if (firstAdminRoute) {
-      router.push({ name: firstAdminRoute.name });
-    }
+    if (first) router.push({ name: first.name });
   }
 }
 </script>
@@ -348,14 +294,12 @@ function switchWorkspace(target) {
 .cm-sidebar-top {
   padding: 10px 10px 8px;
   flex-shrink: 0;
-
-  :deep(.el-dropdown) {
-    width: 100%;
-  }
 }
 
 .cm-workspace-btn {
   width: 100%;
+  border: 0;
+  background: transparent;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -407,57 +351,20 @@ function switchWorkspace(target) {
   flex-shrink: 0;
 }
 
-.cm-compose-wrap {
-  padding: 2px 10px 10px;
-  flex-shrink: 0;
-}
-
-.cm-compose-btn {
-  width: 100%;
-  height: 36px;
-  border-radius: var(--cm-radius-sm);
-  background: var(--cm-compose-bg);
-  color: var(--cm-compose-text);
-  font-size: 13.5px;
-  font-weight: 500;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  cursor: pointer;
-  border: 1px solid var(--cm-compose-border);
-  transition: background-color var(--cm-duration) var(--cm-ease), border-color var(--cm-duration) var(--cm-ease);
-
-  &:hover {
-    background: var(--cm-compose-hover);
-  }
-}
-
+.cm-compose-wrap,
 .cm-back-mail-wrap {
   padding: 2px 10px 10px;
   flex-shrink: 0;
 }
 
+.cm-compose-btn,
 .cm-back-mail-btn {
-  width: 100%;
-  height: 34px;
-  padding: 0 10px;
-  border-radius: var(--cm-radius-sm);
-  border: 1px solid var(--cm-border);
-  background: var(--cm-bg-surface);
-  color: var(--cm-text-primary);
-  font-size: 13px;
-  font-weight: 500;
+  height: 36px;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  transition: background-color var(--cm-duration) var(--cm-ease), border-color var(--cm-duration) var(--cm-ease);
-
-  &:hover {
-    background: var(--cm-bg-hover);
-    border-color: var(--cm-border-strong);
-  }
+  justify-content: center;
+  gap: 7px;
+  font-weight: 500;
 }
 
 .cm-nav-section-label {
@@ -480,6 +387,8 @@ function switchWorkspace(target) {
   width: 100%;
   height: 34px;
   padding: 0 10px;
+  border: 0;
+  background: transparent;
   border-radius: var(--cm-radius-sm);
   display: flex;
   align-items: center;
@@ -512,6 +421,7 @@ function switchWorkspace(target) {
 
   .nav-label {
     flex: 1;
+    line-height: 1.2;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -532,13 +442,7 @@ function switchWorkspace(target) {
 .cm-admin-scroll {
   flex: 1;
   min-height: 0;
-}
-
-.cm-guide-side-tip {
-  padding: 8px 14px;
-  font-size: 12.5px;
-  line-height: 1.6;
-  color: var(--cm-text-secondary);
+  overflow-y: auto;
 }
 
 .cm-flex-spacer {
@@ -548,27 +452,33 @@ function switchWorkspace(target) {
 .cm-sidebar-footer {
   flex-shrink: 0;
   border-top: 1px solid var(--cm-border);
-  padding: 8px 8px 6px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  padding: 8px;
 }
 
 .footer-links {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
+}
+
+.footer-bottom-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .footer-btn {
   width: 100%;
-  height: 31px;
+  height: 32px;
   padding: 0 10px;
+  border: 0;
+  background: transparent;
   border-radius: var(--cm-radius-sm);
   display: flex;
   align-items: center;
   gap: 9px;
   font-size: 13px;
+  line-height: 1.2;
   color: var(--cm-text-secondary);
   cursor: pointer;
   transition: background-color var(--cm-duration) var(--cm-ease), color var(--cm-duration) var(--cm-ease);
@@ -583,21 +493,17 @@ function switchWorkspace(target) {
     color: var(--cm-text-primary);
     font-weight: 600;
   }
-}
 
-.footer-bottom-row {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.footer-btn--grow {
-  flex: 1;
+  &--grow {
+    flex: 1;
+  }
 }
 
 .theme-toggle-btn {
-  width: 31px;
-  height: 31px;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  background: transparent;
   flex-shrink: 0;
   border-radius: var(--cm-radius-sm);
   display: inline-flex;
@@ -605,7 +511,6 @@ function switchWorkspace(target) {
   justify-content: center;
   color: var(--cm-text-secondary);
   cursor: pointer;
-  transition: background-color var(--cm-duration) var(--cm-ease), color var(--cm-duration) var(--cm-ease);
 
   &:hover {
     background: var(--cm-bg-hover);
@@ -615,20 +520,14 @@ function switchWorkspace(target) {
 </style>
 
 <style lang="scss">
-.cm-workspace-popper {
-  min-width: 236px;
+.cm-ws-menu {
+  min-width: 240px;
 
   .ws-item {
     display: flex;
     align-items: center;
     gap: 10px;
     padding: 3px 2px;
-    min-width: 210px;
-    color: var(--cm-text-secondary);
-
-    &.is-current {
-      color: var(--cm-text-primary);
-    }
   }
 
   .ws-item-text {
@@ -647,12 +546,10 @@ function switchWorkspace(target) {
     font-size: 11.5px;
     color: var(--cm-text-muted);
     line-height: 1.3;
-    margin-top: 1px;
   }
 
   .ws-check {
     color: var(--cm-accent);
-    flex-shrink: 0;
   }
 }
 </style>

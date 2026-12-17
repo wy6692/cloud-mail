@@ -1,119 +1,133 @@
 <template>
   <div ref="searchRef" class="all-email-search">
-    <div class="search-placeholder" @click="openSearch">
-      <Icon icon="lucide:search" width="20" height="20"/>
-      <span class="search-placeholder-text" :class="{ 'has-search-text': savedSearchSummary }" :title="savedSearchSummary">
-        {{ savedSearchSummary || t('searchMail') }}
-      </span>
-    </div>
-    <el-button
-      class="mobile-search-button"
-      size="default"
+    <button
+      type="button"
+      class="search-trigger"
+      :class="{ active: visible, 'has-value': !!savedSearchSummary }"
       :aria-label="t('searchMail')"
       :aria-expanded="visible"
       @click="openSearch"
     >
-      <el-icon :size="20">
-        <Icon icon="lucide:search"/>
-      </el-icon>
-    </el-button>
+      <Search :size="15" class="search-icon" />
+      <span class="search-placeholder-text" :title="savedSearchSummary">
+        {{ savedSearchSummary || t('searchMail') }}
+      </span>
+      <span v-if="savedSearchSummary" class="search-clear" @click.stop="handleReset">
+        <X :size="13" />
+      </span>
+    </button>
+
+    <a-button
+      class="mobile-search-btn"
+      type="text"
+      size="small"
+      :aria-label="t('searchMail')"
+      :aria-expanded="visible"
+      @click="openSearch"
+    >
+      <Search :size="17" />
+    </a-button>
+
     <Transition name="search-panel-fade" @after-enter="focusInputOnDesktop">
-      <div v-if="visible" class="search-panel-shell" @click.stop>
-        <el-card class="search-panel" shadow="always">
-          <div class="search-input">
-            <el-input
-              ref="inputRef"
-              v-model="searchText"
-              autocomplete="off"
-              :placeholder="searchPlaceholder"
-              @keyup.enter="handleSearch"
-            />
-          </div>
-          <div class="search-content">
-            <div class="search-content-title">{{ t('searchType') }}</div>
-            <el-radio-group v-model="searchType" class="search-options" :aria-label="t('searchType')">
-              <el-radio-button
+      <div v-if="visible" class="search-panel" @click.stop>
+        <div class="search-input-row">
+          <Search :size="15" class="search-input-icon" />
+          <a-input
+            ref="inputRef"
+            v-model:value="searchText"
+            :bordered="false"
+            allow-clear
+            autocomplete="off"
+            :placeholder="searchPlaceholder"
+            @press-enter="handleSearch"
+          />
+        </div>
+
+        <div class="search-body">
+          <div class="search-section">
+            <div class="search-label">{{ t('searchType') }}</div>
+            <a-radio-group v-model:value="searchType" button-style="solid" size="small" class="search-options">
+              <a-radio-button
                 v-for="option in searchOptions"
                 :key="option.type"
                 :value="option.type"
               >
                 {{ option.label }}
-              </el-radio-button>
-            </el-radio-group>
-            <div class="search-content-title search-type-title">{{ t('mailStatus') }}</div>
-            <el-radio-group v-model="mailStatus" class="search-options" :aria-label="t('mailStatus')">
-              <el-radio-button
+              </a-radio-button>
+            </a-radio-group>
+          </div>
+
+          <div class="search-section">
+            <div class="search-label">{{ t('mailStatus') }}</div>
+            <a-radio-group v-model:value="mailStatus" button-style="solid" size="small" class="search-options">
+              <a-radio-button
                 v-for="option in statusOptions"
                 :key="option.value"
                 :value="option.value"
               >
                 {{ option.label }}
-              </el-radio-button>
-            </el-radio-group>
-            <div class="search-date-range">
-              <div class="search-date-field">
-                <div class="search-date-label">{{ t('searchDateFrom') }}</div>
-                <el-date-picker
-                  v-model="startDate"
-                  type="date"
-                  :editable="false"
-                  value-format="YYYY-MM-DD"
-                  :placeholder="t('searchStartDate')"
-                />
-              </div>
-              <div class="search-date-field">
-                <div class="search-date-label">{{ t('searchDateTo') }}</div>
-                <el-date-picker
-                  v-model="endDate"
-                  type="date"
-                  :editable="false"
-                  value-format="YYYY-MM-DD"
-                  :placeholder="t('searchEndDate')"
-                  :disabled-date="disableEndDate"
-                />
-              </div>
+              </a-radio-button>
+            </a-radio-group>
+          </div>
+
+          <div class="search-date-range">
+            <div class="search-date-field">
+              <div class="search-label">{{ t('searchDateFrom') }}</div>
+              <a-date-picker
+                v-model:value="startDate"
+                value-format="YYYY-MM-DD"
+                :placeholder="t('searchStartDate')"
+                :input-read-only="true"
+                style="width: 100%"
+              />
+            </div>
+            <div class="search-date-field">
+              <div class="search-label">{{ t('searchDateTo') }}</div>
+              <a-date-picker
+                v-model:value="endDate"
+                value-format="YYYY-MM-DD"
+                :placeholder="t('searchEndDate')"
+                :input-read-only="true"
+                :disabled-date="disableEndDate"
+                style="width: 100%"
+              />
             </div>
           </div>
-          <div class="search-actions">
-            <el-button @click="handleReset">{{ t('reset') }}</el-button>
-            <el-button type="primary" @click="handleSearch">{{ t('search') }}</el-button>
-          </div>
-        </el-card>
+        </div>
+
+        <div class="search-actions">
+          <a-button size="small" @click="handleReset">{{ t('reset') }}</a-button>
+          <a-button size="small" type="primary" @click="handleSearch">{{ t('search') }}</a-button>
+        </div>
       </div>
     </Transition>
   </div>
 </template>
 
 <script setup>
-import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
-import {useRoute} from 'vue-router'
-import {Icon} from '@iconify/vue'
-import {useI18n} from 'vue-i18n'
-import {useAllEmailStore} from '@/store/all-email.js'
-import {useUiStore} from '@/store/ui.js'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { Search, X } from 'lucide-vue-next'
+import { useI18n } from 'vue-i18n'
+import { useAllEmailStore } from '@/store/all-email.js'
 
-const {t} = useI18n()
+const { t } = useI18n()
 const emit = defineEmits(['search', 'reset'])
-const route = useRoute()
-const uiStore = useUiStore()
 const allEmailStore = useAllEmailStore()
-let alignFrame = 0
-let listObserver = null
 
 const searchOptions = computed(() => [
-  {label: t('subject'), type: 'subject'},
-  {label: t('sender'), type: 'sender'},
-  {label: t('searchSenderAddress'), type: 'senderAddress'},
-  {label: t('user'), type: 'user'},
-  {label: t('selectEmail'), type: 'account'},
+  { label: t('subject'), type: 'subject' },
+  { label: t('sender'), type: 'sender' },
+  { label: t('searchSenderAddress'), type: 'senderAddress' },
+  { label: t('user'), type: 'user' },
+  { label: t('selectEmail'), type: 'account' },
 ])
 
 const statusOptions = computed(() => [
-  {label: t('all'), value: 'all'},
-  {label: t('received'), value: 'receive'},
-  {label: t('sent'), value: 'send'},
-  {label: t('selectDeleted'), value: 'delete'},
-  {label: t('noRecipientTitle'), value: 'noone'},
+  { label: t('all'), value: 'all' },
+  { label: t('received'), value: 'receive' },
+  { label: t('sent'), value: 'send' },
+  { label: t('selectDeleted'), value: 'delete' },
+  { label: t('noRecipientTitle'), value: 'noone' },
 ])
 
 const searchRef = ref(null)
@@ -124,9 +138,11 @@ const mailStatus = ref('all')
 const startDate = ref('')
 const endDate = ref('')
 const visible = ref(false)
+
 const selectedSearchOption = computed(() =>
-  searchOptions.value.find(option => option.type === searchType.value)
+  searchOptions.value.find((option) => option.type === searchType.value)
 )
+
 const savedSearchSummary = computed(() => {
   const params = allEmailStore.searchParams
   const parts = []
@@ -143,7 +159,7 @@ const savedSearchSummary = computed(() => {
     parts.push(`${t(fieldKeys[params.type] || fieldKeys.subject)}:${text}`)
   }
   if (params.status && params.status !== 'all') {
-    parts.push(statusOptions.value.find(option => option.value === params.status)?.label || '')
+    parts.push(statusOptions.value.find((option) => option.value === params.status)?.label || '')
   }
   if (params.startDate && params.endDate) {
     parts.push(`${formatSummaryDate(params.startDate)} ${t('searchSummaryRange')} ${formatSummaryDate(params.endDate)}`)
@@ -154,11 +170,12 @@ const savedSearchSummary = computed(() => {
   }
   return parts.filter(Boolean).join('\u00a0\u00a0')
 })
+
 const searchPlaceholder = computed(() =>
-  t('searchMailBy', {field: selectedSearchOption.value?.label || t('subject')})
+  t('searchMailBy', { field: selectedSearchOption.value?.label || t('subject') })
 )
 
-watch(startDate, value => {
+watch(startDate, (value) => {
   if (value && endDate.value && endDate.value < value) {
     endDate.value = ''
   }
@@ -169,26 +186,19 @@ function openSearch() {
     closeSearch()
     return
   }
-
   restoreSavedSearch()
   visible.value = true
 }
 
-function focusInput() {
-  inputRef.value?.focus()
-}
-
 function focusInputOnDesktop() {
   if (!window.matchMedia('(max-width: 1024px)').matches) {
-    focusInput()
+    inputRef.value?.focus?.()
   }
 }
 
-function disableEndDate(date) {
-  if (!startDate.value) return false
-
-  const start = new Date(`${startDate.value}T00:00:00`)
-  return date < start
+function disableEndDate(current) {
+  if (!current || !startDate.value) return false
+  return current.format('YYYY-MM-DD') < startDate.value
 }
 
 function closeSearch() {
@@ -199,10 +209,10 @@ function closeSearch() {
 function restoreSavedSearch() {
   const params = allEmailStore.searchParams
   searchText.value = params.text || ''
-  searchType.value = searchOptions.value.some(option => option.type === params.type)
+  searchType.value = searchOptions.value.some((option) => option.type === params.type)
     ? params.type
     : 'subject'
-  mailStatus.value = statusOptions.value.some(option => option.value === params.status)
+  mailStatus.value = statusOptions.value.some((option) => option.value === params.status)
     ? params.status
     : 'all'
   startDate.value = toLocalSearchDate(params.startDate)
@@ -211,7 +221,6 @@ function restoreSavedSearch() {
 
 function toLocalSearchDate(dateValue) {
   if (!dateValue) return ''
-
   const date = new Date(`${dateValue.replace(' ', 'T')}Z`)
   const year = date.getFullYear()
   const month = String(date.getMonth() + 1).padStart(2, '0')
@@ -231,26 +240,15 @@ function handleDocumentKeydown(event) {
 
 function handleDocumentClick(event) {
   const target = event.target
-  const isDatePickerPopup = target?.closest?.(
-    '.el-picker__popper, .el-picker-panel'
-  )
-
-  if (
-    !visible.value
-    || searchRef.value?.contains(target)
-    || isDatePickerPopup
-  ) {
+  const isDatePickerPopup = target?.closest?.('.ant-picker-dropdown')
+  if (!visible.value || searchRef.value?.contains(target) || isDatePickerPopup) {
     return
   }
-
-  event.preventDefault()
-  event.stopPropagation()
   closeSearch()
 }
 
 function formatSearchDate(dateValue, endOfDay = false) {
   if (!dateValue) return ''
-
   const [year, month, day] = dateValue.split('-').map(Number)
   const localDate = new Date(
     year,
@@ -258,9 +256,8 @@ function formatSearchDate(dateValue, endOfDay = false) {
     day,
     endOfDay ? 23 : 0,
     endOfDay ? 59 : 0,
-    endOfDay ? 59 : 0,
+    endOfDay ? 59 : 0
   )
-
   return localDate.toISOString().slice(0, 19).replace('T', ' ')
 }
 
@@ -293,205 +290,172 @@ function handleReset() {
   closeSearch()
 }
 
-function subjectAnchor() {
-  return document.querySelector('.email-row.all-email .email-subject')
-    || document.querySelector('.email-row.all-email .email-text-skeleton')
-}
-
-function alignSearch() {
-  const el = searchRef.value
-  if (!el) return
-  if (window.matchMedia('(max-width: 767px)').matches) {
-    el.style.left = ''
-    el.style.marginLeft = ''
-    el.style.width = ''
-    return
-  }
-
-  const anchor = subjectAnchor()
-  const header = el.offsetParent
-  if (!anchor || !header || typeof header.getBoundingClientRect !== 'function') return
-
-  const paddingLeft = parseFloat(getComputedStyle(anchor).paddingLeft) || 0
-  const skeletonOffset = anchor.classList.contains('email-text-skeleton') && window.innerWidth >= 1367 ? 5 : 0
-  const left = Math.round(
-    anchor.getBoundingClientRect().left + paddingLeft + skeletonOffset - header.getBoundingClientRect().left
-  ) - 5
-  const preferred = window.innerWidth <= 1080 ? 400 : 450
-  const width = Math.max(220, Math.min(preferred, header.clientWidth - left - 80))
-  el.style.marginLeft = '0'
-  el.style.left = `${left}px`
-  el.style.width = `${width}px`
-}
-
-function scheduleAlign() {
-  if (alignFrame) return
-  alignFrame = requestAnimationFrame(() => {
-    alignFrame = 0
-    alignSearch()
-  })
-}
-
-watch(() => uiStore.accountShow, () => {
-  scheduleAlign()
-  setTimeout(scheduleAlign, 150)
-})
-
-watch(() => route.fullPath, () => {
-  scheduleAlign()
-  setTimeout(scheduleAlign, 50)
-})
-
 onMounted(() => {
   document.addEventListener('click', handleDocumentClick, true)
   document.addEventListener('keydown', handleDocumentKeydown, true)
-  scheduleAlign()
-  setTimeout(scheduleAlign, 50)
-  setTimeout(scheduleAlign, 300)
-  window.addEventListener('resize', scheduleAlign)
-  const main = document.querySelector('.main-container')
-  if (main && typeof ResizeObserver !== 'undefined') {
-    listObserver = new ResizeObserver(() => scheduleAlign())
-    listObserver.observe(main)
-  }
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('click', handleDocumentClick, true)
   document.removeEventListener('keydown', handleDocumentKeydown, true)
-  window.removeEventListener('resize', scheduleAlign)
-  listObserver?.disconnect()
-  if (alignFrame) cancelAnimationFrame(alignFrame)
 })
 </script>
 
 <style lang="scss" scoped>
 .all-email-search {
-  position: absolute;
-  left: -1;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 10;
-  width: min(450px, calc(100% - 20px));
-  height: 36px;
+  position: relative;
+  z-index: 20;
+  width: min(440px, 100%);
+  height: 32px;
+
   @media (max-width: 1080px) {
-    width: min(400px, calc(100% - 20px));
+    width: min(340px, 100%);
   }
 }
 
-@media (min-width: 768px) {
-  .all-email-search.account-show {
-    left: 259px;
-  }
-}
-
-.search-placeholder {
+.search-trigger {
   width: 100%;
-  height: 36px;
-  border-radius: 6px;
-  box-sizing: border-box;
+  height: 32px;
+  border-radius: var(--cm-radius-sm);
+  border: 1px solid var(--cm-border);
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 0 10px;
-  background: var(--el-fill-color-light);
-  color: var(--el-text-color-secondary);
-  text-align: left;
-  white-space: nowrap;
+  background: var(--cm-bg-list);
+  color: var(--cm-text-muted);
   cursor: text;
-  position: relative;
-  z-index: 0;
+  text-align: left;
+  transition: border-color var(--cm-duration) var(--cm-ease), background-color var(--cm-duration) var(--cm-ease);
+
+  &:hover,
+  &.active {
+    border-color: var(--cm-border-strong);
+    color: var(--cm-text-secondary);
+  }
+
+  &.has-value {
+    color: var(--cm-text-primary);
+  }
+}
+
+.search-icon {
+  flex-shrink: 0;
+  color: var(--cm-text-muted);
 }
 
 .search-placeholder-text {
+  flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 15px;
+  white-space: nowrap;
+  font-size: 13px;
 }
 
-.search-placeholder-text.has-search-text {
-  color: var(--el-text-color-primary);
+.search-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  color: var(--cm-text-muted);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--cm-bg-hover);
+    color: var(--cm-text-primary);
+  }
 }
 
-.mobile-search-button {
+.mobile-search-btn {
   display: none;
 }
 
-@media (max-width: 767px) {
-  .all-email-search {
-    position: static;
-    transform: none;
-    width: 32px;
-    height: 32px;
-    flex-shrink: 0;
-    margin-left: auto;
-  }
-
-  .search-placeholder {
-    display: none;
-  }
-
-  .mobile-search-button {
-    display: inline-flex;
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    border: none;
-    background: transparent;
-    box-shadow: none;
-    --el-button-bg-color: transparent;
-    --el-button-border-color: transparent;
-    --el-button-hover-bg-color: transparent;
-    --el-button-hover-border-color: transparent;
-    --el-button-active-bg-color: transparent;
-    --el-button-active-border-color: transparent;
-    --el-button-outline-color: transparent;
-  }
-
-  .all-email-search .search-panel-shell {
-    top: calc(100% + 8px);
-    left: 50%;
-    right: auto;
-    width: min(450px, calc(100vw - 30px));
-    translate: -50% 0;
-  }
-}
-
-.search-panel-shell {
-  position: absolute;
-  top: -4px;
-  left: 0;
-  z-index: 1001;
-  width: 100%;
-  box-sizing: border-box;
-  background: var(--el-bg-color-overlay);
-}
-
 .search-panel {
+  position: absolute;
+  top: 0;
+  left: 0;
   width: 100%;
-  height: auto;
-  min-height: 0;
-  box-sizing: border-box;
-  --el-card-bg-color: var(--el-bg-color-overlay);
-  background-color: var(--el-card-bg-color) !important;
-  border-radius: 6px !important;
-  border: 1px solid var(--el-border-color) !important;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12) !important;
+  min-width: 380px;
+  background: var(--cm-bg-elevated);
+  border: 1px solid var(--cm-border-strong);
+  border-radius: var(--cm-radius-md);
+  box-shadow: var(--cm-shadow-lg);
   overflow: hidden;
-  isolation: isolate;
+  z-index: 1001;
 }
 
-.search-panel :deep(.el-card__body) {
-  position: relative;
-  z-index: 1;
-  padding: 3px;
-  background-color: var(--el-card-bg-color) !important;
+.search-input-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--cm-border);
+}
+
+.search-input-icon {
+  flex-shrink: 0;
+  color: var(--cm-text-muted);
+}
+
+.search-body {
+  padding: 14px 16px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.search-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.search-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cm-text-secondary);
+}
+
+.search-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+
+  :deep(.ant-radio-button-wrapper) {
+    border-radius: var(--cm-radius-sm) !important;
+    border-inline-start-width: 1px !important;
+
+    &::before {
+      display: none !important;
+    }
+  }
+}
+
+.search-date-range {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.search-date-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.search-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 16px 14px;
 }
 
 .search-panel-fade-enter-active,
 .search-panel-fade-leave-active {
-  transition: opacity 0.2s, transform 0.2s;
+  transition: opacity 0.16s var(--cm-ease), transform 0.16s var(--cm-ease);
 }
 
 .search-panel-fade-enter-from,
@@ -500,87 +464,33 @@ onBeforeUnmount(() => {
   transform: translateY(-4px);
 }
 
-.search-actions {
-  display: flex;
-  justify-content: flex-end;
-  padding-top: 25px;
-  padding-bottom: 15px;
-  padding-right: 15px;
-}
+@media (max-width: 767px) {
+  .all-email-search {
+    position: static;
+    width: 32px;
+    flex-shrink: 0;
+    margin-left: auto;
+  }
 
-.search-content {
-  padding: 20px 15px 0;
-}
+  .search-trigger {
+    display: none;
+  }
 
-.search-content-title {
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 20px;
-  color: var(--el-text-color-primary);
-  width: 100%;
-  text-align: left !important;
-}
+  .mobile-search-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+  }
 
-.search-type-title {
-  margin-top: 20px;
-}
-
-.search-options {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-start;
-  gap: 8px;
-  margin-top: 8px;
-  min-width: 0;
-  max-width: 100%;
-}
-
-.search-options :deep(.el-radio-button .el-radio-button__inner) {
-  border-radius: var(--el-border-radius-base);
-}
-
-.search-options :deep(.el-radio-button.is-active .el-radio-button__inner) {
-  box-shadow: none;
-  outline-color: var(--el-color-primary);
-}
-
-.search-date-range {
-  display: flex;
-  gap: 10px;
-  margin-top: 20px;
-}
-
-.search-date-field {
-  flex: 1;
-  min-width: 0;
-}
-
-.search-date-label {
-  margin-bottom: 4px;
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 20px;
-  color: var(--el-text-color-primary);
-  text-align: left;
-}
-
-.search-date-field :deep(.el-date-editor) {
-  width: 100%;
-}
-
-.search-input {
-  --el-input-bg-color: var(--el-bg-color-overlay);
-  margin: 4px -3px 0;
-  padding: 0 8px 6px;
-  border-bottom: solid 1px var(--el-border-color);
-}
-
-.search-input :deep(.el-input__wrapper),
-.search-input :deep(.el-input__wrapper.is-focus) {
-  box-shadow: none !important;
-}
-
-.search-input :deep(.el-input__inner::placeholder) {
-  font-size: 15px;
+  .search-panel {
+    position: fixed;
+    top: calc(var(--cm-header-h) + 6px);
+    left: 12px;
+    right: 12px;
+    width: auto;
+    min-width: 0;
+  }
 }
 </style>

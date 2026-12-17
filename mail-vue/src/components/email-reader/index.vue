@@ -4,13 +4,13 @@
     <div v-if="!hasEmail" class="cm-reader-empty">
       <div class="empty-inner">
         <div class="empty-icon-wrap">
-          <Icon icon="lucide:mail-open" width="28" height="28" />
+          <MailOpen :size="26" />
         </div>
         <div class="empty-title">{{ $t('selectEmailToRead') }}</div>
         <p class="empty-sub" v-if="accountStore.currentAccount?.email">
           <button type="button" class="empty-addr cm-mono" @click="copyText(accountStore.currentAccount.email)">
             {{ accountStore.currentAccount.email }}
-            <Icon icon="lucide:copy" width="12" height="12" />
+            <Copy :size="12" />
           </button>
         </p>
 
@@ -28,11 +28,11 @@
     <template v-else>
       <div class="cm-reader-toolbar">
         <div class="toolbar-left">
-          <el-tooltip v-if="mode === 'page'" :content="$t('back')" placement="bottom">
+          <a-tooltip v-if="mode === 'page'" :title="$t('back')" placement="bottom">
             <button type="button" class="reader-btn" @click="handleBack">
-              <Icon icon="lucide:arrow-left" width="16" height="16" />
+              <ArrowLeft :size="16" />
             </button>
-          </el-tooltip>
+          </a-tooltip>
 
           <button
             v-if="showReply"
@@ -41,7 +41,7 @@
             class="reader-btn reader-btn--text"
             @click="openReply"
           >
-            <Icon icon="lucide:reply" width="15" height="15" />
+            <Reply :size="15" />
             <span>{{ $t('reply') }}</span>
           </button>
 
@@ -52,59 +52,66 @@
             class="reader-btn reader-btn--text"
             @click="openForward"
           >
-            <Icon icon="lucide:forward" width="15" height="15" />
+            <Forward :size="15" />
             <span>{{ $t('forward') }}</span>
           </button>
 
           <div class="toolbar-sep" v-if="showReply" />
 
-          <el-tooltip v-if="showStar" :content="email.isStar ? $t('unstar') : $t('star')" placement="bottom">
-            <button type="button" class="reader-btn" :class="{ 'is-starred': email.isStar }" @click="changeStar">
-              <Icon :icon="email.isStar ? 'lucide:star' : 'lucide:star'" width="15" height="15" />
+          <a-tooltip v-if="showStar" :title="email.isStar ? $t('unstar') : $t('star')" placement="bottom">
+            <button type="button" class="reader-btn" :class="{ 'is-starred': email.isStar }" @click="changeStar($event)">
+              <Star :size="15" :fill="email.isStar ? 'currentColor' : 'none'" />
             </button>
-          </el-tooltip>
+          </a-tooltip>
 
-          <el-tooltip :content="$t('delete')" placement="bottom">
+          <a-tooltip :title="$t('delete')" placement="bottom">
             <button v-perm="deletePerm" type="button" class="reader-btn reader-btn--danger" @click="handleDelete">
-              <Icon icon="lucide:trash-2" width="15" height="15" />
+              <Trash2 :size="15" />
             </button>
-          </el-tooltip>
+          </a-tooltip>
         </div>
 
         <div class="toolbar-right">
-          <el-tooltip
+          <a-tooltip
             v-if="uiStore.dark && email.content"
-            :content="forceLightEmail ? $t('readerDarkMode') : $t('readerLightPaper')"
+            :title="forceLightEmail ? $t('readerDarkMode') : $t('readerLightPaper')"
             placement="bottom"
           >
-            <button type="button" class="reader-btn" :class="{ 'is-active': forceLightEmail }" @click="forceLightEmail = !forceLightEmail">
-              <Icon :icon="forceLightEmail ? 'lucide:moon' : 'lucide:sun'" width="15" height="15" />
+            <button
+              type="button"
+              class="reader-btn"
+              :class="{ 'is-active': forceLightEmail }"
+              @click="togglePaperLight($event)"
+            >
+              <Moon v-if="forceLightEmail" :size="15" />
+              <Sun v-else :size="15" />
             </button>
-          </el-tooltip>
+          </a-tooltip>
 
-          <el-tooltip
+          <a-tooltip
             v-if="mode === 'pane'"
-            :content="uiStore.readingExpanded ? $t('exitExpandRead') : $t('expandRead')"
+            :title="uiStore.readingExpanded ? $t('exitExpandRead') : $t('expandRead')"
             placement="bottom"
           >
             <button type="button" class="reader-btn" @click="uiStore.readingExpanded = !uiStore.readingExpanded">
-              <Icon :icon="uiStore.readingExpanded ? 'lucide:minimize-2' : 'lucide:maximize-2'" width="15" height="15" />
+              <Minimize2 v-if="uiStore.readingExpanded" :size="15" />
+              <Maximize2 v-else :size="15" />
             </button>
-          </el-tooltip>
+          </a-tooltip>
         </div>
       </div>
 
-      <el-scrollbar class="cm-reader-scroll">
-        <article class="cm-reader-body">
+      <div class="cm-reader-scroll">
+        <article ref="readerBodyRef" class="cm-reader-body">
           <!-- AI 提取验证码快捷条 -->
           <div v-if="email.code" class="cm-code-banner">
             <div class="code-banner-left">
-              <Icon icon="lucide:shield-check" width="16" height="16" class="code-icon" />
+              <ShieldCheck :size="16" class="code-icon" />
               <span class="code-label">{{ $t('aiCodeDetected') }}</span>
               <span class="code-value cm-mono">{{ email.code }}</span>
             </div>
-            <button type="button" class="code-copy-btn" @click="copyText(email.code)">
-              <Icon icon="lucide:copy" width="13" height="13" />
+            <button type="button" class="code-copy-btn" @click="copyText(email.code, $event)">
+              <Copy :size="13" />
               <span>{{ $t('copyCode') }}</span>
             </button>
           </div>
@@ -120,9 +127,9 @@
                 <div class="meta-sender">
                   <span class="sender-name">{{ email.name || email.sendEmail }}</span>
                   <span class="sender-addr cm-mono">&lt;{{ email.sendEmail }}&gt;</span>
-                  <el-tooltip v-if="sentViaEmail" effect="dark" :content="$t('sentVia', { email: sentViaEmail })">
+                  <a-tooltip v-if="sentViaEmail" :title="$t('sentVia', { email: sentViaEmail })">
                     <span class="via-pill">{{ $t('sentViaTag') }}</span>
-                  </el-tooltip>
+                  </a-tooltip>
                 </div>
                 <time class="meta-date cm-tabular">{{ formatDetailDate(email.createTime) }}</time>
               </div>
@@ -139,13 +146,13 @@
           </div>
 
           <!-- 发信异常状态提醒 -->
-          <el-alert v-if="email.status === 3" :closable="false" :title="toMessage(email.message)" class="status-alert" type="error" show-icon />
-          <el-alert v-if="email.status === 4" :closable="false" :title="$t('complained')" class="status-alert" type="warning" show-icon />
-          <el-alert v-if="email.status === 5" :closable="false" :title="$t('delayed')" class="status-alert" type="warning" show-icon />
+          <a-alert v-if="email.status === 3" :message="toMessage(email.message)" class="status-alert" type="error" show-icon />
+          <a-alert v-if="email.status === 4" :message="$t('complained')" class="status-alert" type="warning" show-icon />
+          <a-alert v-if="email.status === 5" :message="$t('delayed')" class="status-alert" type="warning" show-icon />
 
           <!-- 正文区域 -->
           <div class="cm-content-frame" v-if="detailLoading">
-            <el-skeleton :rows="6" animated />
+            <a-skeleton active :paragraph="{ rows: 6 }" />
           </div>
           <div class="cm-content-frame" v-else>
             <ShadowHtml v-if="email.content" class="shadow-html" :html="formatImage(email.content)" :force-light="forceLightEmail" />
@@ -155,14 +162,14 @@
           <!-- 附件区域 -->
           <section class="cm-att-section" v-if="email.attList?.length > 0">
             <div class="att-header">
-              <Icon icon="lucide:paperclip" width="14" height="14" />
+              <Paperclip :size="14" />
               <span>{{ $t('attachments') }}</span>
               <span class="att-count cm-tabular">{{ $t('attCount', { total: email.attList.length }) }}</span>
             </div>
             <div class="att-grid">
               <div class="att-card" v-for="att in email.attList" :key="att.attId">
                 <div class="att-icon" @click="showImage(att.key)">
-                  <Icon v-bind="getIconByName(att.filename)" />
+                  <component :is="getIconByName(att.filename).component" :size="18" :style="{ color: getIconByName(att.filename).color }" />
                 </div>
                 <div class="att-meta" @click="showImage(att.key)">
                   <div class="att-name" :title="att.filename">{{ att.filename }}</div>
@@ -176,145 +183,167 @@
                     :title="$t('preview')"
                     @click="showImage(att.key)"
                   >
-                    <Icon icon="lucide:eye" width="15" height="15" />
+                    <Eye :size="15" />
                   </button>
                   <a class="att-btn" :href="cvtR2Url(att.key)" download :title="$t('download')">
-                    <Icon icon="lucide:download" width="15" height="15" />
+                    <Download :size="15" />
                   </a>
                 </div>
               </div>
             </div>
           </section>
         </article>
-      </el-scrollbar>
+      </div>
     </template>
 
-    <el-image-viewer
-      v-if="showPreview"
-      :url-list="srcList"
-      show-progress
-      @close="showPreview = false"
-    />
+    <a-modal
+      v-model:open="showPreview"
+      :footer="null"
+      centered
+      width="auto"
+      :body-style="{ padding: '12px', textAlign: 'center' }"
+    >
+      <img v-if="previewUrl" :src="previewUrl" class="preview-image" alt="attachment" />
+    </a-modal>
   </div>
 </template>
 
 <script setup>
-import ShadowHtml from '@/components/shadow-html/index.vue';
-import { computed, reactive, ref, watch, onMounted, onUnmounted } from "vue";
-import { useRouter } from 'vue-router';
-import { emailDelete, emailRead } from "@/request/email.js";
-import { allEmailDelete } from "@/request/all-email.js";
-import { starAdd, starCancel } from "@/request/star.js";
-import { Icon } from "@iconify/vue";
-import { useEmailStore } from "@/store/email.js";
-import { useAccountStore } from "@/store/account.js";
-import { useSettingStore } from "@/store/setting.js";
-import { useUiStore } from "@/store/ui.js";
-import { formatDetailDate } from "@/utils/day.js";
-import { getExtName, formatBytes } from "@/utils/file-utils.js";
-import { cvtR2Url, toOssDomain } from "@/utils/convert.js";
-import { getIconByName } from "@/utils/icon-utils.js";
-import { useI18n } from "vue-i18n";
-import { EmailUnreadEnum } from "@/enums/email-enum.js";
+import ShadowHtml from '@/components/shadow-html/index.vue'
+import { computed, nextTick, ref, watch, onMounted, onUnmounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { message, Modal } from 'ant-design-vue'
+import {
+  MailOpen,
+  Copy,
+  ArrowLeft,
+  Reply,
+  Forward,
+  Star,
+  Trash2,
+  Moon,
+  Sun,
+  Minimize2,
+  Maximize2,
+  ShieldCheck,
+  Paperclip,
+  Eye,
+  Download,
+} from 'lucide-vue-next'
+import { emailDelete, emailRead } from '@/request/email.js'
+import { allEmailDelete } from '@/request/all-email.js'
+import { starAdd, starCancel } from '@/request/star.js'
+import { useEmailStore } from '@/store/email.js'
+import { useAccountStore } from '@/store/account.js'
+import { useSettingStore } from '@/store/setting.js'
+import { useUiStore } from '@/store/ui.js'
+import { formatDetailDate } from '@/utils/day.js'
+import { getExtName, formatBytes } from '@/utils/file-utils.js'
+import { cvtR2Url, toOssDomain } from '@/utils/convert.js'
+import { getIconByName } from '@/utils/icon-utils.js'
+import { useI18n } from 'vue-i18n'
+import { EmailUnreadEnum } from '@/enums/email-enum.js'
+import { animateEnter, animatePop } from '@/utils/motion.js'
 
 const props = defineProps({
   mode: {
     type: String,
-    default: 'pane' // 'pane' | 'page'
+    default: 'pane',
   },
   emailData: {
     type: Object,
-    default: null
+    default: null,
   },
   delType: {
     type: String,
-    default: 'logic' // 'logic' | 'physics'
+    default: 'logic',
   },
   showStar: {
     type: Boolean,
-    default: true
+    default: true,
   },
   showReply: {
     type: Boolean,
-    default: true
+    default: true,
   },
   showUnread: {
     type: Boolean,
-    default: false
-  }
-});
+    default: false,
+  },
+})
 
-const emit = defineEmits(['deleted', 'back']);
+const emit = defineEmits(['deleted', 'back'])
 
-const { t } = useI18n();
-const uiStore = useUiStore();
-const settingStore = useSettingStore();
-const accountStore = useAccountStore();
-const emailStore = useEmailStore();
-const router = useRouter();
+const { t } = useI18n()
+const uiStore = useUiStore()
+const settingStore = useSettingStore()
+const accountStore = useAccountStore()
+const emailStore = useEmailStore()
+const router = useRouter()
 
-const showPreview = ref(false);
-const forceLightEmail = ref(false);
-const srcList = reactive([]);
-let readRequesting = false;
+const showPreview = ref(false)
+const previewUrl = ref('')
+const forceLightEmail = ref(false)
+const readerBodyRef = ref(null)
+let readRequesting = false
 
 const rawEmail = computed(() => {
-  if (props.mode === 'page') return emailStore.contentData.email;
-  return props.emailData;
-});
+  if (props.mode === 'page') return emailStore.contentData.email
+  return props.emailData
+})
 
 const email = computed(() => {
-  const cur = rawEmail.value;
-  if (!cur?.emailId) return null;
-  return emailStore.detailMap[cur.emailId] || cur;
-});
+  const cur = rawEmail.value
+  if (!cur?.emailId) return null
+  return emailStore.detailMap[cur.emailId] || cur
+})
 
-const hasEmail = computed(() => Boolean(email.value?.emailId));
+const hasEmail = computed(() => Boolean(email.value?.emailId))
 
 const detailLoading = computed(() => {
-  if (!email.value?.emailId) return false;
-  return !emailStore.detailMap[email.value.emailId] && !email.value.content && !email.value.text;
-});
+  if (!email.value?.emailId) return false
+  return !emailStore.detailMap[email.value.emailId] && !email.value.content && !email.value.text
+})
 
-const deletePerm = computed(() => props.delType === 'physics' ? 'all-email:delete' : 'email:delete');
+const deletePerm = computed(() => (props.delType === 'physics' ? 'all-email:delete' : 'email:delete'))
 
 const senderInitial = computed(() => {
-  const label = email.value?.name || email.value?.sendEmail || '?';
-  return label.trim()[0]?.toUpperCase() || '?';
-});
+  const label = email.value?.name || email.value?.sendEmail || '?'
+  return label.trim()[0]?.toUpperCase() || '?'
+})
 
-const ccText = computed(() => formateReceive(email.value?.cc));
+const ccText = computed(() => formateReceive(email.value?.cc))
 
 const sentViaEmail = computed(() => {
-  const raw = String(email.value?.senderEmail || '').trim();
-  if (!raw) return '';
-  const matched = raw.match(/<([^>]+)>/);
-  const address = (matched ? matched[1] : raw).trim();
-  if (!address || address.toLowerCase() === String(email.value?.sendEmail || '').trim().toLowerCase()) return '';
-  return address;
-});
+  const raw = String(email.value?.senderEmail || '').trim()
+  if (!raw) return ''
+  const matched = raw.match(/<([^>]+)>/)
+  const address = (matched ? matched[1] : raw).trim()
+  if (!address || address.toLowerCase() === String(email.value?.sendEmail || '').trim().toLowerCase()) return ''
+  return address
+})
 
 function tryMarkRead() {
-  const shouldMark = props.mode === 'page' ? emailStore.contentData.showUnread : props.showUnread;
-  if (!shouldMark || readRequesting) return;
-  const current = email.value;
-  if (!current?.emailId || current.unread !== EmailUnreadEnum.UNREAD) return;
+  const shouldMark = props.mode === 'page' ? emailStore.contentData.showUnread : props.showUnread
+  if (!shouldMark || readRequesting) return
+  const current = email.value
+  if (!current?.emailId || current.unread !== EmailUnreadEnum.UNREAD) return
 
-  const full = emailStore.detailMap[current.emailId];
-  const detailReady = !!full || !!(current.content || current.text);
-  if (!detailReady) return;
+  const full = emailStore.detailMap[current.emailId]
+  const detailReady = !!full || !!(current.content || current.text)
+  if (!detailReady) return
 
-  readRequesting = true;
-  const emailId = current.emailId;
-  current.unread = EmailUnreadEnum.READ;
-  if (rawEmail.value) rawEmail.value.unread = EmailUnreadEnum.READ;
+  readRequesting = true
+  const emailId = current.emailId
+  current.unread = EmailUnreadEnum.READ
+  if (rawEmail.value) rawEmail.value.unread = EmailUnreadEnum.READ
   if (emailStore.detailMap[emailId]) {
-    emailStore.detailMap[emailId].unread = EmailUnreadEnum.READ;
+    emailStore.detailMap[emailId].unread = EmailUnreadEnum.READ
   }
-  emailStore.markListRead(emailId);
+  emailStore.markListRead(emailId)
   emailRead([emailId]).finally(() => {
-    readRequesting = false;
-  });
+    readRequesting = false
+  })
 }
 
 watch(
@@ -322,152 +351,173 @@ watch(
     email.value?.emailId,
     email.value?.content,
     email.value?.text,
-    emailStore.detailMap[email.value?.emailId]
+    emailStore.detailMap[email.value?.emailId],
   ],
   () => tryMarkRead(),
   { flush: 'post' }
-);
+)
+
+watch(
+  () => email.value?.emailId,
+  (id) => {
+    if (!id) return
+    nextTick(() => {
+      animateEnter(readerBodyRef.value, { y: 8, duration: 0.2 })
+    })
+  }
+)
 
 watch(() => accountStore.currentAccountId, () => {
   if (props.mode === 'page') {
-    handleBack();
+    handleBack()
   }
-});
+})
 
 onMounted(() => {
-  tryMarkRead();
+  tryMarkRead()
   if (props.mode === 'page') {
-    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keydown', handleKeyDown)
   }
-});
+})
 
 onUnmounted(() => {
   if (props.mode === 'page') {
-    emailStore.contentData.showUnread = false;
-    window.removeEventListener('keydown', handleKeyDown);
+    emailStore.contentData.showUnread = false
+    window.removeEventListener('keydown', handleKeyDown)
   }
-  readRequesting = false;
-});
+  readRequesting = false
+})
 
 function handleKeyDown(event) {
-  if (event.key !== 'Escape') return;
-  if (showPreview.value) return;
-  if (document.querySelector('.el-message-box')) return;
-  const writeBox = document.querySelector('.write-box');
-  if (writeBox && writeBox.offsetParent !== null) return;
-  handleBack();
+  if (event.key !== 'Escape') return
+  if (showPreview.value) return
+  if (document.querySelector('.ant-modal-wrap')) return
+  const writeBox = document.querySelector('.write-box')
+  if (writeBox && writeBox.offsetParent !== null) return
+  handleBack()
 }
 
 function openReply() {
-  if (!email.value) return;
-  uiStore.writerRef?.openReply(email.value);
+  if (!email.value) return
+  uiStore.writerRef?.openReply(email.value)
 }
 
 function openForward() {
-  if (!email.value) return;
-  uiStore.writerRef?.openForward(email.value);
+  if (!email.value) return
+  uiStore.writerRef?.openForward(email.value)
 }
 
-function toMessage(message) {
+function toMessage(msg) {
   try {
-    return message ? JSON.parse(message).message : '';
+    return msg ? JSON.parse(msg).message : ''
   } catch {
-    return message || '';
+    return msg || ''
   }
 }
 
 function formatImage(content) {
-  content = content || '';
-  const domain = settingStore.settings.r2Domain;
-  return content.replace(/{{domain}}/g, toOssDomain(domain) + '/');
+  content = content || ''
+  const domain = settingStore.settings.r2Domain
+  return content.replace(/{{domain}}/g, toOssDomain(domain) + '/')
 }
 
 function showImage(key) {
-  if (!isImage(key)) return;
-  const url = cvtR2Url(key);
-  srcList.length = 0;
-  srcList.push(url);
-  showPreview.value = true;
+  if (!isImage(key)) return
+  previewUrl.value = cvtR2Url(key)
+  showPreview.value = true
 }
 
 function isImage(filename) {
-  return ['png', 'jpg', 'jpeg', 'bmp', 'gif', 'jfif', 'webp'].includes(getExtName(filename));
+  return ['png', 'jpg', 'jpeg', 'bmp', 'gif', 'jfif', 'webp'].includes(getExtName(filename))
 }
 
 function formateReceive(recipient) {
-  if (!recipient) return '';
+  if (!recipient) return ''
   try {
-    const parsed = typeof recipient === 'string' ? JSON.parse(recipient) : recipient;
-    return Array.isArray(parsed) ? parsed.map(item => item.address).join(', ') : '';
+    const parsed = typeof recipient === 'string' ? JSON.parse(recipient) : recipient
+    return Array.isArray(parsed) ? parsed.map((item) => item.address).join(', ') : ''
   } catch {
-    return '';
+    return ''
   }
 }
 
-async function copyText(text) {
-  if (!text) return;
+async function copyText(text, e) {
+  if (!text) return
   try {
-    await navigator.clipboard.writeText(text);
-    ElMessage({ message: t('copySuccessMsg'), type: 'success', plain: true });
+    await navigator.clipboard.writeText(text)
+    animatePop(e?.currentTarget)
+    message.success(t('copySuccessMsg'))
   } catch {
-    ElMessage({ message: t('copyFailMsg'), type: 'error', plain: true });
+    message.error(t('copyFailMsg'))
   }
 }
 
-function changeStar() {
-  if (!email.value) return;
-  const target = email.value;
+function togglePaperLight(e) {
+  animatePop(e?.currentTarget?.querySelector('svg'))
+  forceLightEmail.value = !forceLightEmail.value
+}
+
+function changeStar(e) {
+  if (!email.value) return
+  animatePop(e?.currentTarget?.querySelector('svg'))
+  const target = email.value
   if (target.isStar) {
-    target.isStar = 0;
-    if (rawEmail.value) rawEmail.value.isStar = 0;
-    starCancel(target.emailId).then(() => {
-      emailStore.cancelStarEmailId = target.emailId;
-      setTimeout(() => (emailStore.cancelStarEmailId = 0));
-      emailStore.starScroll?.deleteEmail([target.emailId]);
-    }).catch(() => {
-      target.isStar = 1;
-      if (rawEmail.value) rawEmail.value.isStar = 1;
-    });
+    target.isStar = 0
+    if (rawEmail.value) rawEmail.value.isStar = 0
+    starCancel(target.emailId)
+      .then(() => {
+        emailStore.cancelStarEmailId = target.emailId
+        setTimeout(() => (emailStore.cancelStarEmailId = 0))
+        emailStore.starScroll?.deleteEmail([target.emailId])
+      })
+      .catch(() => {
+        target.isStar = 1
+        if (rawEmail.value) rawEmail.value.isStar = 1
+      })
   } else {
-    target.isStar = 1;
-    if (rawEmail.value) rawEmail.value.isStar = 1;
-    starAdd(target.emailId).then(() => {
-      emailStore.addStarEmailId = target.emailId;
-      setTimeout(() => (emailStore.addStarEmailId = 0));
-      emailStore.starScroll?.addItem(target);
-    }).catch(() => {
-      target.isStar = 0;
-      if (rawEmail.value) rawEmail.value.isStar = 0;
-    });
+    target.isStar = 1
+    if (rawEmail.value) rawEmail.value.isStar = 1
+    starAdd(target.emailId)
+      .then(() => {
+        emailStore.addStarEmailId = target.emailId
+        setTimeout(() => (emailStore.addStarEmailId = 0))
+        emailStore.starScroll?.addItem(target)
+      })
+      .catch(() => {
+        target.isStar = 0
+        if (rawEmail.value) rawEmail.value.isStar = 0
+      })
   }
 }
 
 function handleBack() {
   if (props.mode === 'page') {
-    router.back();
+    router.back()
   } else {
-    emit('back');
+    emit('back')
   }
 }
 
 function handleDelete() {
-  if (!email.value) return;
-  const emailId = email.value.emailId;
-  ElMessageBox.confirm(t('delEmailConfirm'), {
-    confirmButtonText: t('confirm'),
-    cancelButtonText: t('cancel'),
-    type: 'warning'
-  }).then(() => {
-    const req = props.delType === 'physics' ? allEmailDelete(emailId) : emailDelete(emailId);
-    req.then(() => {
-      ElMessage({ message: t('delSuccessMsg'), type: 'success', plain: true });
-      emailStore.deleteIds = [emailId];
-      emit('deleted', emailId);
-      if (props.mode === 'page') {
-        router.back();
-      }
-    });
-  }).catch(() => {});
+  if (!email.value) return
+  const emailId = email.value.emailId
+  Modal.confirm({
+    title: t('delEmailConfirm'),
+    okText: t('confirm'),
+    cancelText: t('cancel'),
+    okType: 'danger',
+    onOk() {
+      const req = props.delType === 'physics' ? allEmailDelete(emailId) : emailDelete(emailId)
+      return req.then(() => {
+        message.success(t('delSuccessMsg'))
+        emailStore.deleteIds = [emailId]
+        emit('deleted', emailId)
+        if (props.mode === 'page') {
+          router.back()
+        }
+      })
+    },
+  })
 }
 </script>
 
@@ -612,6 +662,7 @@ function handleDelete() {
   gap: 6px;
   font-size: 13px;
   font-weight: 500;
+  line-height: 1;
   color: var(--cm-text-secondary);
   cursor: pointer;
   transition: background-color var(--cm-duration) var(--cm-ease), color var(--cm-duration) var(--cm-ease);
@@ -644,6 +695,8 @@ function handleDelete() {
 .cm-reader-scroll {
   flex: 1;
   min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .cm-reader-body {
@@ -698,6 +751,7 @@ function handleDelete() {
     color: #ffffff;
     font-size: 12px;
     font-weight: 500;
+    line-height: 1;
     display: inline-flex;
     align-items: center;
     gap: 5px;
@@ -845,6 +899,7 @@ function handleDelete() {
     gap: 6px;
     font-size: 13px;
     font-weight: 600;
+    line-height: 1.2;
     color: var(--cm-text-primary);
     margin-bottom: 10px;
 
@@ -876,10 +931,10 @@ function handleDelete() {
   }
 
   .att-icon {
-    font-size: 22px;
     flex-shrink: 0;
     cursor: pointer;
     display: flex;
+    align-items: center;
   }
 
   .att-meta {
@@ -924,5 +979,12 @@ function handleDelete() {
       color: var(--cm-accent);
     }
   }
+}
+
+.preview-image {
+  max-width: min(86vw, 1000px);
+  max-height: 82vh;
+  object-fit: contain;
+  border-radius: var(--cm-radius-sm);
 }
 </style>

@@ -1,6 +1,6 @@
 <template>
-  <div class="cm-pref-page">
-    <el-scrollbar height="100%">
+  <div ref="pageRef" class="cm-pref-page">
+    <div class="cm-pref-scroll">
       <div class="cm-pref-wrap">
         <section class="pref-card">
           <div class="pref-card-head">
@@ -11,13 +11,13 @@
             <div class="row-label">{{ $t('username') }}</div>
             <div class="row-control">
               <template v-if="setNameShow">
-                <el-input v-model="accountName" size="default" style="width: 180px" @keyup.enter="setName" />
-                <el-button type="primary" @click="setName">{{ $t('save') }}</el-button>
-                <el-button @click="setNameShow = false">{{ $t('cancel') }}</el-button>
+                <a-input v-model:value="accountName" style="width: 180px" @press-enter="setName" />
+                <a-button type="primary" @click="setName">{{ $t('save') }}</a-button>
+                <a-button @click="setNameShow = false">{{ $t('cancel') }}</a-button>
               </template>
               <template v-else>
                 <span class="row-value">{{ userStore.user.name || '-' }}</span>
-                <el-button size="small" @click="showSetName">{{ $t('change') }}</el-button>
+                <a-button size="small" @click="showSetName">{{ $t('change') }}</a-button>
               </template>
             </div>
           </div>
@@ -32,7 +32,7 @@
           <div class="pref-row">
             <div class="row-label">{{ $t('password') }}</div>
             <div class="row-control">
-              <el-button @click="pwdShow = true">{{ $t('changePwdBtn') }}</el-button>
+              <a-button @click="pwdShow = true">{{ $t('changePwdBtn') }}</a-button>
             </div>
           </div>
         </section>
@@ -45,27 +45,32 @@
           <div class="pref-row">
             <div class="row-label">{{ $t('splitViewSetting') }}</div>
             <div class="row-control">
-              <el-switch v-model="uiStore.splitView" />
+              <a-switch v-model:checked="uiStore.splitView" />
             </div>
           </div>
 
           <div class="pref-row">
             <div class="row-label">{{ $t('listDensity') }}</div>
             <div class="row-control">
-              <el-radio-group v-model="uiStore.density" size="small">
-                <el-radio-button value="comfortable">{{ $t('densityComfortable') }}</el-radio-button>
-                <el-radio-button value="compact">{{ $t('densityCompact') }}</el-radio-button>
-              </el-radio-group>
+              <a-radio-group v-model:value="uiStore.density" button-style="solid" size="small">
+                <a-radio-button value="comfortable">{{ $t('densityComfortable') }}</a-radio-button>
+                <a-radio-button value="compact">{{ $t('densityCompact') }}</a-radio-button>
+              </a-radio-group>
             </div>
           </div>
 
           <div class="pref-row">
             <div class="row-label">{{ $t('preferredLanguage') }}</div>
             <div class="row-control">
-              <el-select :model-value="langSelect" style="width: 130px" @change="changeLang">
-                <el-option label="简体中文" value="zh" @pointerdown.prevent.stop="changeLang('zh')" />
-                <el-option label="English" value="en" @pointerdown.prevent.stop="changeLang('en')" />
-              </el-select>
+              <a-select
+                :value="langSelect"
+                style="width: 130px"
+                :options="[
+                  { label: '简体中文', value: 'zh' },
+                  { label: 'English', value: 'en' },
+                ]"
+                @change="changeLang"
+              />
             </div>
           </div>
 
@@ -82,7 +87,7 @@
           <div class="pref-row">
             <div class="row-label">{{ $t('noticeInfo') }}</div>
             <div class="row-control">
-              <el-button @click="uiStore.showNotice()">{{ $t('viewNotice') }}</el-button>
+              <a-button @click="uiStore.showNotice()">{{ $t('viewNotice') }}</a-button>
             </div>
           </div>
         </section>
@@ -94,134 +99,180 @@
           <div class="pref-row">
             <div class="row-desc">{{ $t('delAccountMsg') }}</div>
             <div class="row-control">
-              <el-button type="danger" plain @click="deleteConfirm">{{ $t('deleteUserBtn') }}</el-button>
+              <a-button danger @click="deleteConfirm">{{ $t('deleteUserBtn') }}</a-button>
             </div>
           </div>
         </section>
       </div>
-    </el-scrollbar>
+    </div>
 
-    <el-dialog v-model="pwdShow" :title="$t('changePassword')" width="380px">
+    <a-modal
+      v-model:open="pwdShow"
+      :title="$t('changePassword')"
+      :width="380"
+      :confirm-loading="setPwdLoading"
+      :ok-text="$t('save')"
+      :cancel-text="$t('cancel')"
+      centered
+      @ok="submitPwd"
+    >
       <div class="update-pwd">
-        <el-input type="password" show-password :placeholder="$t('newPassword')" v-model="form.password" autocomplete="new-password" @keyup.enter="submitPwd" />
-        <el-input type="password" show-password :placeholder="$t('confirmPassword')" v-model="form.newPwd" autocomplete="new-password" @keyup.enter="submitPwd" />
+        <a-input-password
+          :placeholder="$t('newPassword')"
+          v-model:value="form.password"
+          autocomplete="new-password"
+          @press-enter="submitPwd"
+        />
+        <a-input-password
+          :placeholder="$t('confirmPassword')"
+          v-model:value="form.newPwd"
+          autocomplete="new-password"
+          @press-enter="submitPwd"
+        />
       </div>
-      <template #footer>
-        <el-button @click="pwdShow = false">{{ $t('cancel') }}</el-button>
-        <el-button type="primary" :loading="setPwdLoading" @click="submitPwd">{{ $t('save') }}</el-button>
-      </template>
-    </el-dialog>
+    </a-modal>
   </div>
 </template>
 
 <script setup>
-import { reactive, ref, defineOptions } from 'vue';
-import { resetPassword, userDelete } from "@/request/my.js";
-import { useUserStore } from "@/store/user.js";
-import router from "@/router/index.js";
-import { accountSetName } from "@/request/account.js";
-import { useAccountStore } from "@/store/account.js";
-import { useI18n } from "vue-i18n";
-import { useSettingStore } from "@/store/setting.js";
-import { useUiStore } from "@/store/ui.js";
-import ThemeSelector from "@/components/theme-selector/index.vue";
+import { onMounted, onUnmounted, reactive, ref, defineOptions } from 'vue'
+import { gsap } from 'gsap'
+import { message, Modal } from 'ant-design-vue'
+import { animateStagger } from '@/utils/motion.js'
+import { resetPassword, userDelete } from '@/request/my.js'
+import { useUserStore } from '@/store/user.js'
+import router from '@/router/index.js'
+import { accountSetName } from '@/request/account.js'
+import { useAccountStore } from '@/store/account.js'
+import { useI18n } from 'vue-i18n'
+import { useSettingStore } from '@/store/setting.js'
+import { useUiStore } from '@/store/ui.js'
+import ThemeSelector from '@/components/theme-selector/index.vue'
 
-defineOptions({ name: 'setting' });
+defineOptions({ name: 'setting' })
 
-const { t } = useI18n();
-const accountStore = useAccountStore();
-const settingStore = useSettingStore();
-const uiStore = useUiStore();
-const userStore = useUserStore();
+const { t } = useI18n()
+const accountStore = useAccountStore()
+const settingStore = useSettingStore()
+const uiStore = useUiStore()
+const userStore = useUserStore()
 
-const setPwdLoading = ref(false);
-const setNameShow = ref(false);
-const accountName = ref(null);
-const langSelect = ref(settingStore.lang);
-const pwdShow = ref(false);
-const form = reactive({ password: '', newPwd: '' });
+const pageRef = ref(null)
+let gsapCtx = null
+
+onMounted(() => {
+  if (!pageRef.value) return
+  gsapCtx = gsap.context(() => {
+    animateStagger('.pref-card', { y: 10, duration: 0.24, stagger: 0.045 })
+  }, pageRef.value)
+})
+
+onUnmounted(() => {
+  gsapCtx?.revert()
+})
+
+const setPwdLoading = ref(false)
+const setNameShow = ref(false)
+const accountName = ref('')
+const langSelect = ref(settingStore.lang)
+const pwdShow = ref(false)
+const form = reactive({ password: '', newPwd: '' })
 
 function showSetName() {
-  accountName.value = userStore.user.name;
-  setNameShow.value = true;
+  accountName.value = userStore.user.name
+  setNameShow.value = true
 }
 
 function setName() {
   if (!accountName.value) {
-    ElMessage({ message: t('emptyUserNameMsg'), type: 'error', plain: true });
-    return;
+    message.error(t('emptyUserNameMsg'))
+    return
   }
-  setNameShow.value = false;
-  const name = accountName.value;
-  if (name === userStore.user.name) return;
+  setNameShow.value = false
+  const name = accountName.value
+  if (name === userStore.user.name) return
 
-  const prev = userStore.user.name;
-  userStore.user.name = name;
-  accountSetName(userStore.user.account.accountId, name).then(() => {
-    ElMessage({ message: t('saveSuccessMsg'), type: 'success', plain: true });
-    accountStore.changeUserAccountName = name;
-  }).catch(() => {
-    userStore.user.name = prev;
-  });
+  const prev = userStore.user.name
+  userStore.user.name = name
+  accountSetName(userStore.user.account.accountId, name)
+    .then(() => {
+      message.success(t('saveSuccessMsg'))
+      accountStore.changeUserAccountName = name
+    })
+    .catch(() => {
+      userStore.user.name = prev
+    })
 }
 
 function changeLang(lang) {
-  let setting = {};
+  let setting = {}
   try {
-    setting = JSON.parse(localStorage.getItem('setting') || '{}');
+    setting = JSON.parse(localStorage.getItem('setting') || '{}')
   } catch {
-    setting = {};
+    setting = {}
   }
-  localStorage.setItem('setting', JSON.stringify({ ...setting, lang }));
-  window.location.reload();
+  localStorage.setItem('setting', JSON.stringify({ ...setting, lang }))
+  window.location.reload()
 }
 
 function deleteConfirm() {
-  ElMessageBox.confirm(t('delAccountConfirm'), {
-    confirmButtonText: t('confirm'),
-    cancelButtonText: t('cancel'),
-    type: 'warning'
-  }).then(() => {
-    userDelete().then(() => {
-      localStorage.removeItem('token');
-      router.replace('/login');
-      ElMessage({ message: t('delSuccessMsg'), type: 'success', plain: true });
-    });
-  }).catch(() => {});
+  Modal.confirm({
+    title: t('delAccountConfirm'),
+    okText: t('confirm'),
+    cancelText: t('cancel'),
+    okType: 'danger',
+    onOk() {
+      return userDelete().then(() => {
+        localStorage.removeItem('token')
+        router.replace('/login')
+        message.success(t('delSuccessMsg'))
+      })
+    },
+  })
 }
 
 function submitPwd() {
-  if (setPwdLoading.value) return;
+  if (setPwdLoading.value) return
   if (!form.password) {
-    ElMessage({ message: t('emptyPwdMsg'), type: 'error', plain: true });
-    return;
+    message.error(t('emptyPwdMsg'))
+    return
   }
   if (form.password.length < 6) {
-    ElMessage({ message: t('pwdLengthMsg'), type: 'error', plain: true });
-    return;
+    message.error(t('pwdLengthMsg'))
+    return
   }
   if (form.password !== form.newPwd) {
-    ElMessage({ message: t('confirmPwdFailMsg'), type: 'error', plain: true });
-    return;
+    message.error(t('confirmPwdFailMsg'))
+    return
   }
 
-  setPwdLoading.value = true;
-  resetPassword(form.password).then(() => {
-    ElMessage({ message: t('saveSuccessMsg'), type: 'success', plain: true });
-    pwdShow.value = false;
-    form.password = '';
-    form.newPwd = '';
-  }).finally(() => {
-    setPwdLoading.value = false;
-  });
+  setPwdLoading.value = true
+  resetPassword(form.password)
+    .then(() => {
+      message.success(t('saveSuccessMsg'))
+      pwdShow.value = false
+      form.password = ''
+      form.newPwd = ''
+    })
+    .finally(() => {
+      setPwdLoading.value = false
+    })
 }
 </script>
 
 <style scoped lang="scss">
 .cm-pref-page {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
   height: 100%;
   background: var(--cm-bg-list);
   overflow: hidden;
+}
+
+.cm-pref-scroll {
+  height: 100%;
+  overflow-y: auto;
 }
 
 .cm-pref-wrap {
@@ -315,5 +366,6 @@ function submitPwd() {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  padding-top: 6px;
 }
 </style>

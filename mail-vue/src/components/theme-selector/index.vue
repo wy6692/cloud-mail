@@ -92,7 +92,7 @@ const themeOptions = [
     border-right: 1px solid #e6e4de;
 
     i:first-child {
-      background: #1f567d;
+      background: #c2592b;
     }
   }
 

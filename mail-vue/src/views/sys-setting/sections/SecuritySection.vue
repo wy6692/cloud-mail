@@ -9,11 +9,17 @@
         <div class="key-grid">
           <div class="field">
             <label>Site Key</label>
-            <el-input v-model="turnstile.siteKey" :placeholder="setting.siteKey ? `${maskKey(setting.siteKey)} · ${$t('keepBlankHint')}` : '0x4AAAAAAA...'" />
+            <a-input
+              v-model:value="turnstile.siteKey"
+              :placeholder="setting.siteKey ? `${maskKey(setting.siteKey)} · ${$t('keepBlankHint')}` : '0x4AAAAAAA...'"
+            />
           </div>
           <div class="field">
             <label>Secret Key</label>
-            <el-input v-model="turnstile.secretKey" type="password" show-password :placeholder="setting.siteKey ? $t('keepBlankHint') : '0x4AAAAAAA...'" />
+            <a-input-password
+              v-model:value="turnstile.secretKey"
+              :placeholder="setting.siteKey ? $t('keepBlankHint') : '0x4AAAAAAA...'"
+            />
           </div>
         </div>
 
@@ -27,7 +33,7 @@
       </div>
 
       <div class="sec-card-footer">
-        <el-button type="primary" :loading="saving" @click="saveTurnstile">{{ $t('save') }}</el-button>
+        <a-button type="primary" :loading="saving" @click="saveTurnstile">{{ $t('save') }}</a-button>
       </div>
     </div>
 
@@ -37,38 +43,26 @@
       </div>
 
       <SettingRow :title="$t('loginVerifyLabel')" :desc="$t('verifyRuleHint')">
-        <el-select v-model="setting.loginVerify" style="width: 112px" @change="change">
-          <el-option :label="$t('enable')" :value="0" />
-          <el-option :label="$t('disable')" :value="1" />
-          <el-option :label="$t('rulesVerify')" :value="2" />
-        </el-select>
+        <a-select v-model:value="setting.loginVerify" style="width: 116px" :options="verifyOptions" @change="change" />
         <template v-if="setting.loginVerify === 2">
-          <el-input-number v-model="loginVerifyCount" :min="1" :max="100" size="small" style="width: 96px" />
-          <el-button size="small" @click="saveCount('loginVerifyCount', loginVerifyCount)">{{ $t('save') }}</el-button>
+          <a-input-number v-model:value="loginVerifyCount" :min="1" :max="100" size="small" style="width: 82px" />
+          <a-button size="small" @click="saveCount('loginVerifyCount', loginVerifyCount)">{{ $t('save') }}</a-button>
         </template>
       </SettingRow>
 
       <SettingRow :title="$t('regVerifyLabel')">
-        <el-select v-model="setting.registerVerify" style="width: 112px" @change="change">
-          <el-option :label="$t('enable')" :value="0" />
-          <el-option :label="$t('disable')" :value="1" />
-          <el-option :label="$t('rulesVerify')" :value="2" />
-        </el-select>
+        <a-select v-model:value="setting.registerVerify" style="width: 116px" :options="verifyOptions" @change="change" />
         <template v-if="setting.registerVerify === 2">
-          <el-input-number v-model="regVerifyCount" :min="1" :max="100" size="small" style="width: 96px" />
-          <el-button size="small" @click="saveCount('regVerifyCount', regVerifyCount)">{{ $t('save') }}</el-button>
+          <a-input-number v-model:value="regVerifyCount" :min="1" :max="100" size="small" style="width: 82px" />
+          <a-button size="small" @click="saveCount('regVerifyCount', regVerifyCount)">{{ $t('save') }}</a-button>
         </template>
       </SettingRow>
 
       <SettingRow :title="$t('addEmailVerifyLabel')">
-        <el-select v-model="setting.addEmailVerify" style="width: 112px" @change="change">
-          <el-option :label="$t('enable')" :value="0" />
-          <el-option :label="$t('disable')" :value="1" />
-          <el-option :label="$t('rulesVerify')" :value="2" />
-        </el-select>
+        <a-select v-model:value="setting.addEmailVerify" style="width: 116px" :options="verifyOptions" @change="change" />
         <template v-if="setting.addEmailVerify === 2">
-          <el-input-number v-model="addVerifyCount" :min="1" :max="100" size="small" style="width: 96px" />
-          <el-button size="small" @click="saveCount('addVerifyCount', addVerifyCount)">{{ $t('save') }}</el-button>
+          <a-input-number v-model:value="addVerifyCount" :min="1" :max="100" size="small" style="width: 82px" />
+          <a-button size="small" @click="saveCount('addVerifyCount', addVerifyCount)">{{ $t('save') }}</a-button>
         </template>
       </SettingRow>
     </div>
@@ -76,50 +70,58 @@
 </template>
 
 <script setup>
-import { reactive, ref, watch } from 'vue';
-import SettingRow from '../components/SettingRow.vue';
-import GuideBox from '../components/GuideBox.vue';
+import { computed, reactive, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import SettingRow from '../components/SettingRow.vue'
+import GuideBox from '../components/GuideBox.vue'
 
-const hostExample = window.location.host;
+const { t } = useI18n()
+const hostExample = window.location.host
 
 const props = defineProps({
   setting: { type: Object, required: true },
   saving: { type: Boolean, default: false },
   change: { type: Function, required: true },
-  editSetting: { type: Function, required: true }
-});
+  editSetting: { type: Function, required: true },
+})
 
-const turnstile = reactive({ siteKey: '', secretKey: '' });
-const loginVerifyCount = ref(1);
-const regVerifyCount = ref(1);
-const addVerifyCount = ref(1);
+const verifyOptions = computed(() => [
+  { label: t('enable'), value: 0 },
+  { label: t('disable'), value: 1 },
+  { label: t('rulesVerify'), value: 2 },
+])
+
+const turnstile = reactive({ siteKey: '', secretKey: '' })
+const loginVerifyCount = ref(1)
+const regVerifyCount = ref(1)
+const addVerifyCount = ref(1)
 
 watch(
   () => props.setting,
   (s) => {
-    loginVerifyCount.value = s.loginVerifyCount || 1;
-    regVerifyCount.value = s.regVerifyCount || 1;
-    addVerifyCount.value = s.addVerifyCount || 1;
+    loginVerifyCount.value = s.loginVerifyCount || 1
+    regVerifyCount.value = s.regVerifyCount || 1
+    addVerifyCount.value = s.addVerifyCount || 1
   },
   { immediate: true, deep: true }
-);
+)
 
 function maskKey(val) {
-  return val ? `${String(val).slice(0, 8)}******` : '';
+  return val ? `${String(val).slice(0, 8)}******` : ''
 }
 
 function saveTurnstile() {
-  const payload = {};
-  if (turnstile.siteKey.trim()) payload.siteKey = turnstile.siteKey.trim();
-  if (turnstile.secretKey.trim()) payload.secretKey = turnstile.secretKey.trim();
-  if (!Object.keys(payload).length) return;
-  props.editSetting(payload, true);
-  turnstile.siteKey = '';
-  turnstile.secretKey = '';
+  const payload = {}
+  if (turnstile.siteKey.trim()) payload.siteKey = turnstile.siteKey.trim()
+  if (turnstile.secretKey.trim()) payload.secretKey = turnstile.secretKey.trim()
+  if (!Object.keys(payload).length) return
+  props.editSetting(payload, true)
+  turnstile.siteKey = ''
+  turnstile.secretKey = ''
 }
 
 function saveCount(key, value) {
-  props.editSetting({ [key]: value || 1 }, true);
+  props.editSetting({ [key]: value || 1 }, true)
 }
 </script>
 

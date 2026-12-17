@@ -6,12 +6,19 @@
       </div>
 
       <SettingRow :title="$t('websiteTitle')">
-        <el-input v-model="titleInput" style="width: 200px" @keyup.enter="saveTitle" />
-        <el-button type="primary" :loading="saving" @click="saveTitle">{{ $t('save') }}</el-button>
+        <a-input v-model:value="titleInput" style="width: 200px" @press-enter="saveTitle" />
+        <a-button type="primary" :loading="saving" @click="saveTitle">{{ $t('save') }}</a-button>
       </SettingRow>
 
       <SettingRow :title="$t('loginBoxOpacity')">
-        <el-slider v-model="loginOpacity" :min="0.3" :max="1" :step="0.02" style="width: 160px; margin-right: 8px" @change="saveOpacity" />
+        <a-slider
+          v-model:value="loginOpacity"
+          :min="0.3"
+          :max="1"
+          :step="0.02"
+          style="width: 160px; margin-right: 8px"
+          @after-change="saveOpacity"
+        />
         <span class="cm-mono opacity-val">{{ loginOpacity.toFixed(2) }}</span>
       </SettingRow>
 
@@ -24,17 +31,19 @@
           </div>
           <div class="bg-controls">
             <div class="bg-url-row">
-              <el-input v-model="bgUrl" placeholder="https://example.com/bg.jpg" style="flex: 1" />
-              <el-button type="primary" :loading="bgSaving" @click="saveBgUrl">{{ $t('save') }}</el-button>
+              <a-input v-model:value="bgUrl" placeholder="https://example.com/bg.jpg" style="flex: 1" />
+              <a-button type="primary" :loading="bgSaving" @click="saveBgUrl">{{ $t('save') }}</a-button>
             </div>
             <div class="bg-btn-row">
-              <el-button size="small" @click="pickLocalImage">
-                <Icon icon="lucide:upload" width="13" height="13" style="margin-right: 4px" />
-                {{ $t('uploadLocalBg') }}
-              </el-button>
-              <el-button v-if="setting.background" size="small" type="danger" plain @click="removeBg">
+              <a-button size="small" @click="pickLocalImage">
+                <span class="btn-ic-wrap">
+                  <Upload :size="13" />
+                  {{ $t('uploadLocalBg') }}
+                </span>
+              </a-button>
+              <a-button v-if="setting.background" size="small" danger @click="removeBg">
                 {{ $t('clearBg') }}
-              </el-button>
+              </a-button>
             </div>
           </div>
         </div>
@@ -47,81 +56,88 @@
       </div>
 
       <SettingRow :title="$t('enableNotice')">
-        <el-switch v-model="notice.notice" :active-value="0" :inactive-value="1" />
+        <a-switch v-model:checked="notice.notice" :checked-value="0" :un-checked-value="1" />
       </SettingRow>
 
       <div class="sec-card-body">
         <div class="notice-grid">
           <div class="field field-full">
             <label>{{ $t('noticePopupTitle') }}</label>
-            <el-input v-model="notice.noticeTitle" />
+            <a-input v-model:value="notice.noticeTitle" />
           </div>
           <div class="field field-full">
             <label>{{ $t('noticePopupContent') }}</label>
-            <el-input v-model="notice.noticeContent" type="textarea" :rows="4" />
+            <a-textarea v-model:value="notice.noticeContent" :rows="4" />
           </div>
           <div class="field">
             <label>{{ $t('noticeType') }}</label>
-            <el-select v-model="notice.noticeType">
-              <el-option label="none" value="none" />
-              <el-option label="info" value="info" />
-              <el-option label="success" value="success" />
-              <el-option label="warning" value="warning" />
-              <el-option label="error" value="error" />
-            </el-select>
+            <a-select
+              v-model:value="notice.noticeType"
+              :options="[
+                { label: 'none', value: 'none' },
+                { label: 'info', value: 'info' },
+                { label: 'success', value: 'success' },
+                { label: 'warning', value: 'warning' },
+                { label: 'error', value: 'error' },
+              ]"
+            />
           </div>
           <div class="field">
             <label>{{ $t('noticePosition') }}</label>
-            <el-select v-model="notice.noticePosition">
-              <el-option label="top-right" value="top-right" />
-              <el-option label="top-left" value="top-left" />
-              <el-option label="bottom-right" value="bottom-right" />
-              <el-option label="bottom-left" value="bottom-left" />
-            </el-select>
+            <a-select
+              v-model:value="notice.noticePosition"
+              :options="[
+                { label: 'top-right', value: 'top-right' },
+                { label: 'top-left', value: 'top-left' },
+                { label: 'bottom-right', value: 'bottom-right' },
+                { label: 'bottom-left', value: 'bottom-left' },
+              ]"
+            />
           </div>
           <div class="field">
             <label>{{ $t('noticeWidth') }}</label>
-            <el-input-number v-model="notice.noticeWidth" :min="240" :max="800" style="width: 100%" />
+            <a-input-number v-model:value="notice.noticeWidth" :min="240" :max="800" style="width: 100%" />
           </div>
           <div class="field">
             <label>{{ $t('noticeDuration') }}</label>
-            <el-input-number v-model="notice.noticeDuration" :min="0" :step="1000" style="width: 100%" />
+            <a-input-number v-model:value="notice.noticeDuration" :min="0" :step="1000" style="width: 100%" />
           </div>
         </div>
       </div>
 
       <div class="sec-card-footer">
-        <el-button @click="previewNotice">{{ $t('preview') }}</el-button>
-        <el-button type="primary" :loading="saving" @click="saveNotice">{{ $t('save') }}</el-button>
+        <a-button @click="previewNotice">{{ $t('preview') }}</a-button>
+        <a-button type="primary" :loading="saving" @click="saveNotice">{{ $t('save') }}</a-button>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { computed, reactive, ref, watch } from 'vue';
-import { Icon } from '@iconify/vue';
-import { useI18n } from 'vue-i18n';
-import { useUiStore } from '@/store/ui.js';
-import { deleteBackground, setBackground } from '@/request/setting.js';
-import { cvtR2Url } from '@/utils/convert.js';
-import { fileToBase64 } from '@/utils/file-utils.js';
-import SettingRow from '../components/SettingRow.vue';
+import { computed, reactive, ref, watch } from 'vue'
+import { message, Modal } from 'ant-design-vue'
+import { Upload } from 'lucide-vue-next'
+import { useI18n } from 'vue-i18n'
+import { useUiStore } from '@/store/ui.js'
+import { deleteBackground, setBackground } from '@/request/setting.js'
+import { cvtR2Url } from '@/utils/convert.js'
+import { fileToBase64 } from '@/utils/file-utils.js'
+import SettingRow from '../components/SettingRow.vue'
 
-const { t } = useI18n();
-const uiStore = useUiStore();
+const { t } = useI18n()
+const uiStore = useUiStore()
 
 const props = defineProps({
   setting: { type: Object, required: true },
   saving: { type: Boolean, default: false },
   editSetting: { type: Function, required: true },
-  reloadSettings: { type: Function, required: true }
-});
+  reloadSettings: { type: Function, required: true },
+})
 
-const titleInput = ref('');
-const loginOpacity = ref(0.9);
-const bgUrl = ref('');
-const bgSaving = ref(false);
+const titleInput = ref('')
+const loginOpacity = ref(0.9)
+const bgUrl = ref('')
+const bgSaving = ref(false)
 
 const notice = reactive({
   notice: 1,
@@ -131,96 +147,98 @@ const notice = reactive({
   noticePosition: 'top-right',
   noticeWidth: 380,
   noticeDuration: 0,
-  noticeOffset: 16
-});
+  noticeOffset: 16,
+})
 
 watch(
   () => props.setting,
   (s) => {
-    titleInput.value = s.title || '';
-    loginOpacity.value = Number(s.loginOpacity ?? 0.9);
-    bgUrl.value = s.background?.startsWith('http') ? s.background : '';
-    notice.notice = s.notice ?? 1;
-    notice.noticeTitle = s.noticeTitle || '';
-    notice.noticeContent = s.noticeContent || '';
-    notice.noticeType = s.noticeType || 'none';
-    notice.noticePosition = s.noticePosition || 'top-right';
-    notice.noticeWidth = s.noticeWidth || 380;
-    notice.noticeDuration = s.noticeDuration ?? 0;
-    notice.noticeOffset = s.noticeOffset ?? 16;
+    titleInput.value = s.title || ''
+    loginOpacity.value = Number(s.loginOpacity ?? 0.9)
+    bgUrl.value = s.background?.startsWith('http') ? s.background : ''
+    notice.notice = s.notice ?? 1
+    notice.noticeTitle = s.noticeTitle || ''
+    notice.noticeContent = s.noticeContent || ''
+    notice.noticeType = s.noticeType || 'none'
+    notice.noticePosition = s.noticePosition || 'top-right'
+    notice.noticeWidth = s.noticeWidth || 380
+    notice.noticeDuration = s.noticeDuration ?? 0
+    notice.noticeOffset = s.noticeOffset ?? 16
   },
   { immediate: true, deep: true }
-);
+)
 
 const previewStyle = computed(() => {
-  const src = props.setting.background ? cvtR2Url(props.setting.background) : '';
-  return src
-    ? { backgroundImage: `url(${src})`, backgroundSize: 'cover', backgroundPosition: 'center' }
-    : {};
-});
+  const src = props.setting.background ? cvtR2Url(props.setting.background) : ''
+  return src ? { backgroundImage: `url(${src})`, backgroundSize: 'cover', backgroundPosition: 'center' } : {}
+})
 
 function saveTitle() {
-  props.editSetting({ title: titleInput.value.trim() }, true);
-  document.title = titleInput.value.trim() || 'FousMail';
+  props.editSetting({ title: titleInput.value.trim() }, true)
+  document.title = titleInput.value.trim() || 'FousMail'
 }
 
 function saveOpacity() {
-  props.editSetting({ loginOpacity: loginOpacity.value }, false);
+  props.editSetting({ loginOpacity: loginOpacity.value }, false)
 }
 
 function saveBgUrl() {
   if (bgUrl.value && !bgUrl.value.startsWith('http')) {
-    ElMessage({ message: t('imageLinkErrorMsg'), type: 'error', plain: true });
-    return;
+    message.error(t('imageLinkErrorMsg'))
+    return
   }
-  bgSaving.value = true;
-  setBackground(bgUrl.value.trim()).then(() => {
-    ElMessage({ message: t('saveSuccessMsg'), type: 'success', plain: true });
-    props.reloadSettings();
-  }).finally(() => {
-    bgSaving.value = false;
-  });
+  bgSaving.value = true
+  setBackground(bgUrl.value.trim())
+    .then(() => {
+      message.success(t('saveSuccessMsg'))
+      props.reloadSettings()
+    })
+    .finally(() => {
+      bgSaving.value = false
+    })
 }
 
 function pickLocalImage() {
-  const input = document.createElement('input');
-  input.type = 'file';
-  input.accept = 'image/*';
+  const input = document.createElement('input')
+  input.type = 'file'
+  input.accept = 'image/*'
   input.onchange = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    bgSaving.value = true;
+    const file = e.target.files?.[0]
+    if (!file) return
+    bgSaving.value = true
     try {
-      const base64 = await fileToBase64(file, true);
-      await setBackground(base64);
-      ElMessage({ message: t('saveSuccessMsg'), type: 'success', plain: true });
-      props.reloadSettings();
+      const base64 = await fileToBase64(file, true)
+      await setBackground(base64)
+      message.success(t('saveSuccessMsg'))
+      props.reloadSettings()
     } finally {
-      bgSaving.value = false;
+      bgSaving.value = false
     }
-  };
-  input.click();
+  }
+  input.click()
 }
 
 function removeBg() {
-  ElMessageBox.confirm(t('delBackgroundConfirm'), {
-    confirmButtonText: t('confirm'),
-    cancelButtonText: t('cancel'),
-    type: 'warning'
-  }).then(() => {
-    deleteBackground().then(() => {
-      ElMessage({ message: t('delSuccessMsg'), type: 'success', plain: true });
-      props.reloadSettings();
-    });
-  }).catch(() => {});
+  Modal.confirm({
+    title: t('delBackgroundConfirm'),
+    okText: t('confirm'),
+    cancelText: t('cancel'),
+    okType: 'danger',
+    onOk() {
+      return deleteBackground().then(() => {
+        message.success(t('delSuccessMsg'))
+        props.reloadSettings()
+      })
+    },
+  })
 }
 
 function previewNotice() {
-  uiStore.previewNotice({ ...notice, notice: 0 });
+  uiStore.previewNotice({ ...notice, notice: 0 })
 }
 
 function saveNotice() {
-  props.editSetting({ ...notice }, true);
+  props.editSetting({ ...notice }, true)
 }
 </script>
 
@@ -257,6 +275,12 @@ function saveNotice() {
   font-size: 12.5px;
   color: var(--cm-text-secondary);
   min-width: 34px;
+}
+
+.btn-ic-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .bg-editor {

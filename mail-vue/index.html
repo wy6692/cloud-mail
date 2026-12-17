@@ -10,23 +10,24 @@
   <link rel="alternate icon" href="/mail.png" type="image/png">
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
   <script>
-    const uiStoreStr =  localStorage.getItem('ui')
-    let isDark = false
+    const uiStoreStr = localStorage.getItem('ui');
+    let isDark = false;
     if (uiStoreStr) {
-      const uiStore =  JSON.parse(uiStoreStr)
-      isDark = uiStore.dark
-      const root = document.documentElement
-      root.setAttribute('class', isDark ? 'dark' : '');
+      try {
+        const uiStore = JSON.parse(uiStoreStr);
+        isDark = Boolean(uiStore.dark);
+        document.documentElement.setAttribute('class', isDark ? 'dark' : '');
+      } catch {}
     }
     const metaTag = document.getElementById('theme-color-meta');
-    metaTag.setAttribute('content', isDark ? '#161614' : '#F4F3EF');
+    if (metaTag) metaTag.setAttribute('content', isDark ? '#161614' : '#F4F3EF');
   </script>
 </head>
 <style>
   html {
     background: #FAFAF8;
   }
-  .dark {
+  html.dark {
     background: #161614;
   }
   #loading-first {
@@ -39,7 +40,10 @@
     justify-content: center;
     align-items: center;
     z-index: 500;
-    background: var(--el-bg-color);
+    background: #FAFAF8;
+  }
+  html.dark #loading-first {
+    background: #161614;
   }
 
   .loading-hide {
@@ -52,22 +56,25 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 2px;
+    gap: 14px;
   }
 
   .loading-image {
-    width: 70px;
-    height: 70px;
+    width: 60px;
+    height: 60px;
     object-fit: contain;
   }
 
   .loading-progress {
     position: relative;
-    width: 64px;
+    width: 60px;
     height: 3px;
     overflow: hidden;
     border-radius: 999px;
-    background: rgba(31, 86, 125, 0.16);
+    background: rgba(28, 27, 24, 0.12);
+  }
+  html.dark .loading-progress {
+    background: rgba(239, 237, 231, 0.14);
   }
 
   .loading-progress::before {
@@ -78,35 +85,19 @@
     width: 100%;
     height: 100%;
     border-radius: inherit;
-    background: #1F567D;
+    background: #C2592B;
     transform: scaleX(0);
     transform-origin: left center;
-    animation: loading-progress-grow 2.4s linear forwards;
+    animation: loading-progress-grow 2.2s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
   }
-
-  .loading-progress::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    width: 24px;
-    height: 100%;
-    border-radius: inherit;
-    background: rgba(212, 98, 42, 0.45);
-    filter: blur(4px);
-    transform: translateX(-24px);
-    animation: loading-progress-peg 2.4s linear forwards;
+  html.dark .loading-progress::before {
+    background: #D46D3E;
   }
 
   .loading-complete .loading-progress::before {
     animation: none;
     transform: scaleX(1);
-    transition: transform 200ms linear;
-  }
-
-  .loading-complete .loading-progress::after {
-    animation: none;
-    transform: translateX(60px);
-    transition: transform 200ms linear;
+    transition: transform 180ms ease-out;
   }
 
   @keyframes loading-progress-grow {
@@ -117,20 +108,11 @@
       transform: scaleX(1);
     }
   }
-
-  @keyframes loading-progress-peg {
-    0% {
-      transform: translateX(-24px);
-    }
-    100% {
-      transform: translateX(60px);
-    }
-  }
 </style>
 <body>
-<div id="loading-first" >
+<div id="loading-first">
   <div class="loading-icon">
-    <img class="loading-image" src="/mail-pwa.png" alt="FousMail">
+    <img class="loading-image" src="/logo.svg" alt="FousMail">
     <div class="loading-progress" aria-hidden="true"></div>
   </div>
 </div>

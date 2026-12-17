@@ -1,23 +1,31 @@
 <template>
-  <div class="percent">
-    <Icon icon="lucide:loader-2" width="18" height="18" />
-    <div>
-      <span>{{value}}%</span>
-      <span style="margin-left: 5px">{{desc}}</span>
-    </div>
-  </div>
+  <span class="cm-send-percent">
+    <Loader2 :size="14" class="spin-ic" />
+    <span>{{ value }}%</span>
+  </span>
 </template>
+
 <script setup>
-import {Icon} from "@iconify/vue";
+import { Loader2 } from 'lucide-vue-next';
+
 defineProps({
-  value: [Number,String],
-  desc: [String]
-})
+  value: {
+    type: [Number, String],
+    default: 0
+  }
+});
 </script>
 
-<style scoped lang="scss">
-.percent {
-  display: flex;
-  gap: 10px;
+<style scoped>
+.cm-send-percent {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.spin-ic {
+  animation: cm-rot 0.8s linear infinite;
+}
+@keyframes cm-rot {
+  to { transform: rotate(360deg); }
 }
 </style>
