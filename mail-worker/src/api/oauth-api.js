@@ -17,6 +17,11 @@ app.post('/oauth/google/login', async (c) => {
 	return c.json(result.ok(loginInfo))
 });
 
+app.post('/oauth/verifyLogin', async (c) => {
+	const loginInfo = await oauthService.verifyLogin(c, await c.req.json());
+	return c.json(result.ok(loginInfo))
+});
+
 app.put('/oauth/bindUser', async (c) => {
 	const loginInfo = await oauthService.bindUser(c, await c.req.json());
 	return c.json(result.ok(loginInfo))

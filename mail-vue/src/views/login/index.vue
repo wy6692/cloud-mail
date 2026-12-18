@@ -93,8 +93,15 @@
             <span class="turnstile-error" v-if="botJsError">{{ $t('verifyModuleFailed', { action: $t('loginBtn') }) }}</span>
           </div>
 
-          <a-button class="submit-btn" size="large" type="primary" block @click="submit" :loading="loginLoading">
-            {{ $t('loginBtn') }}
+          <a-button
+            class="submit-btn"
+            size="large"
+            type="primary"
+            block
+            @click="submit"
+            :loading="loginLoading || pendingAction?.type === 'login'"
+          >
+            {{ pendingAction?.type === 'login' ? $t('verifying') : $t('loginBtn') }}
           </a-button>
         </div>
 
@@ -158,8 +165,15 @@
             <span class="turnstile-error" v-if="botJsError">{{ $t('verifyModuleFailed', { action: $t('regBtn') }) }}</span>
           </div>
 
-          <a-button class="submit-btn" size="large" type="primary" block @click="submitRegister" :loading="registerLoading">
-            {{ $t('regBtn') }}
+          <a-button
+            class="submit-btn"
+            size="large"
+            type="primary"
+            block
+            @click="submitRegister"
+            :loading="registerLoading || pendingAction?.type === 'register'"
+          >
+            {{ pendingAction?.type === 'register' ? $t('verifying') : $t('regBtn') }}
           </a-button>
         </div>
 
@@ -193,42 +207,136 @@
       </div>
     </main>
 
-    <!-- OAuth 首次登录绑定邮箱弹窗 -->
+    <!-- OAuth 首次登录注册并绑定弹窗 -->
     <a-modal
       v-model:open="showBindForm"
       :title="$t('bindEmailTitle')"
+      :width="420"
+      :footer="null"
+      centered
+    >
+      <div class="bind-container">
+        <div v-if="oauthBindProfile.name || oauthBindProfile.username" class="bind-profile">
+          <img v-if="oauthBindProfile.avatar" :src="oauthBindProfile.avatar" class="bind-avatar" alt="" />
+          <div class="bind-profile-info">
+            <div class="bind-profile-name">{{ oauthBindProfile.name || oauthBindProfile.username }}</div>
+            <div class="bind-profile-meta">
+              <span class="bind-platform-tag">{{ oauthBindProfile.platformLabel }}</span>
+              <span v-if="oauthBindProfile.username && oauthBindProfile.name && oauthBindProfile.username !== oauthBindProfile.name">
+                {{ oauthBindProfile.username }}
+              </span>
+            </div>
+          </div>
+        </div>
+        <p class="bind-hint">{{ $t('bindEmailHint') }}</p>
+
+        <div class="field-group">
+          <label class="field-label">{{ $t('emailAccount') }}</label>
+          <a-input
+            v-model:value="bindForm.email"
+            size="large"
+            :placeholder="hideLoginDomain ? 'name@example.com' : $t('emailAccount')"
+            autocomplete="off"
+            @press-enter="bind"
+          >
+            <template #addonAfter v-if="!hideLoginDomain">
+              <a-select
+                v-model:value="suffix"
+                :options="domainOptions"
+                :dropdown-match-select-width="false"
+                class="domain-addon-select cm-mono"
+              />
+            </template>
+          </a-input>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">{{ $t('password') }}</label>
+          <a-input-password
+            v-model:value="bindForm.password"
+            size="large"
+            :placeholder="$t('password')"
+            autocomplete="new-password"
+            @press-enter="bind"
+          />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">{{ $t('confirmPwd') }}</label>
+          <a-input-password
+            v-model:value="bindForm.confirmPassword"
+            size="large"
+            :placeholder="$t('confirmPwd')"
+            autocomplete="new-password"
+            @press-enter="bind"
+          />
+        </div>
+
+        <div class="field-group" v-if="settingStore.settings.regKey === 0 || settingStore.settings.regKey === 2">
+          <label class="field-label">{{ settingStore.settings.regKey === 0 ? $t('regKey') : $t('regKeyOptional') }}</label>
+          <a-input
+            v-model:value="bindForm.code"
+            size="large"
+            :placeholder="settingStore.settings.regKey === 0 ? $t('regKey') : $t('regKeyOptional')"
+            autocomplete="off"
+            @press-enter="bind"
+          />
+        </div>
+
+        <div id="bind-turnstile" v-if="showBindForm && bindVerifyShow" class="auth-turnstile">
+          <div ref="bindTurnstileContainer" :key="bindTurnstileContainerKey"></div>
+          <span class="turnstile-error" v-if="bindBotJsError">{{ $t('verifyModuleFailed', { action: $t('bindBtn') }) }}</span>
+        </div>
+
+        <a-button
+          class="submit-btn"
+          size="large"
+          type="primary"
+          block
+          @click="bind"
+          :loading="bindLoading || bindPending"
+        >
+          {{ bindPending ? $t('verifying') : $t('bindBtn') }}
+        </a-button>
+      </div>
+    </a-modal>
+
+    <!-- OAuth 已绑定老用户登录安全验证弹窗 -->
+    <a-modal
+      v-model:open="showOauthVerifyModal"
+      :title="$t('oauthVerifyTitle')"
       :width="400"
       :footer="null"
       centered
     >
       <div class="bind-container">
-        <p class="bind-hint">{{ $t('bindEmailHint') }}</p>
-        <a-input
-          v-model:value="bindForm.email"
+        <div v-if="oauthBindProfile.name || oauthBindProfile.username" class="bind-profile">
+          <img v-if="oauthBindProfile.avatar" :src="oauthBindProfile.avatar" class="bind-avatar" alt="" />
+          <div class="bind-profile-info">
+            <div class="bind-profile-name">{{ oauthBindProfile.name || oauthBindProfile.username }}</div>
+            <div class="bind-profile-meta">
+              <span class="bind-platform-tag">{{ oauthBindProfile.platformLabel }}</span>
+              <span v-if="oauthBindProfile.username && oauthBindProfile.name && oauthBindProfile.username !== oauthBindProfile.name">
+                {{ oauthBindProfile.username }}
+              </span>
+            </div>
+          </div>
+        </div>
+        <p class="bind-hint">{{ $t('oauthVerifyHint') }}</p>
+        <div id="oauth-login-turnstile" v-if="showOauthVerifyModal && oauthVerifyShow" class="auth-turnstile">
+          <div ref="oauthVerifyTurnstileContainer" :key="oauthVerifyTurnstileKey"></div>
+          <span class="turnstile-error" v-if="oauthVerifyBotJsError">{{ $t('verifyModuleFailed', { action: $t('loginBtn') }) }}</span>
+        </div>
+        <a-button
+          v-if="oauthVerifyLoading || oauthVerifyBotJsError"
+          class="submit-btn"
           size="large"
-          :placeholder="$t('emailAccount')"
-          autocomplete="off"
-          @press-enter="bind"
+          type="primary"
+          block
+          :loading="oauthVerifyLoading"
+          @click="showOauthLoginTurnstile"
         >
-          <template #addonAfter v-if="!hideLoginDomain">
-            <a-select
-              v-model:value="suffix"
-              :options="domainOptions"
-              :dropdown-match-select-width="false"
-              class="domain-addon-select cm-mono"
-            />
-          </template>
-        </a-input>
-        <a-input
-          v-if="settingStore.settings.regKey === 0 || settingStore.settings.regKey === 2"
-          v-model:value="bindForm.code"
-          size="large"
-          :placeholder="settingStore.settings.regKey === 0 ? $t('regKey') : $t('regKeyOptional')"
-          autocomplete="off"
-          @press-enter="bind"
-        />
-        <a-button class="submit-btn" size="large" type="primary" block @click="bind" :loading="bindLoading">
-          {{ $t('bindBtn') }}
+          {{ oauthVerifyLoading ? $t('loginBtn') : $t('retryVerifyBtn') }}
         </a-button>
       </div>
     </a-modal>
@@ -253,7 +361,7 @@ import { cvtR2Url } from '@/utils/convert.js'
 import { loginUserInfo } from '@/request/my.js'
 import { permsToRouter } from '@/perm/perm.js'
 import { useI18n } from 'vue-i18n'
-import { oauthBindUser, oauthLinuxDoLogin, oauthGithubLogin, oauthGoogleLogin } from '@/request/ouath.js'
+import { oauthVerifyLogin, oauthBindUser, oauthLinuxDoLogin, oauthGithubLogin, oauthGoogleLogin } from '@/request/ouath.js'
 import { reloadTurnstileScript } from '@/utils/turnstile-script.js'
 import loading from '@/components/loading/index.vue'
 
@@ -274,16 +382,15 @@ const loginLoading = ref(false)
 const bindLoading = ref(false)
 const oauthLoading = ref(false)
 const showBindForm = ref(false)
+const showOauthVerifyModal = ref(false)
+const oauthVerifyLoading = ref(false)
 const show = ref('login')
+const pendingAction = ref(null)
+const bindPending = ref(false)
+let oauthLoginToken = ''
 
 const oauthKeys = ['linuxdo', 'github', 'google']
-
-const oauthProvider = computed(() => {
-  const fromState = route.query.state
-  if (oauthKeys.includes(fromState)) return fromState
-  const fromStore = sessionStorage.getItem('oauthProvider')
-  return oauthKeys.includes(fromStore) ? fromStore : null
-})
+const oauthLabels = { google: 'Google', github: 'GitHub', linuxdo: 'Linux.do' }
 
 const oauthProviders = computed(() => {
   const allProviders = [
@@ -294,7 +401,8 @@ const oauthProviders = computed(() => {
   return allProviders.filter((p) => settingStore.settings[p.key + 'Switch'] === 0)
 })
 
-const bindForm = reactive({ email: '', oauthUserId: '', code: '' })
+const oauthBindProfile = reactive({ name: '', username: '', avatar: '', platformLabel: '' })
+const bindForm = reactive({ email: '', password: '', confirmPassword: '', bindToken: '', code: '' })
 const form = reactive({ email: '', password: '' })
 const registerForm = reactive({ email: '', password: '', confirmPassword: '', code: '' })
 
@@ -313,6 +421,21 @@ const turnstileContainer = computed(() =>
 )
 const turnstileContainerKey = ref(0)
 
+const bindVerifyShow = ref(false)
+let bindVerifyToken = ''
+let bindTurnstileId = null
+const bindBotJsError = ref(false)
+let bindTurnstileLoading = false
+const bindTurnstileContainer = ref(null)
+const bindTurnstileContainerKey = ref(0)
+
+const oauthVerifyShow = ref(false)
+let oauthVerifyTurnstileId = null
+const oauthVerifyBotJsError = ref(false)
+let oauthVerifyTurnstileLoading = false
+const oauthVerifyTurnstileContainer = ref(null)
+const oauthVerifyTurnstileKey = ref(0)
+
 function toggleLang() {
   settingStore.lang = settingStore.lang === 'zh' ? 'en' : 'zh'
 }
@@ -323,10 +446,47 @@ function clearTurnstile() {
   verifyShow.value = false
   botJsError.value = false
   verifyToken = ''
+  pendingAction.value = null
+}
+
+function clearBindTurnstile() {
+  if (bindTurnstileId !== null) window.turnstile?.remove(bindTurnstileId)
+  bindTurnstileId = null
+  bindVerifyShow.value = false
+  bindBotJsError.value = false
+  bindVerifyToken = ''
+  bindPending.value = false
+}
+
+function clearOauthVerifyTurnstile() {
+  if (oauthVerifyTurnstileId !== null) window.turnstile?.remove(oauthVerifyTurnstileId)
+  oauthVerifyTurnstileId = null
+  oauthVerifyShow.value = false
+  oauthVerifyBotJsError.value = false
+  oauthVerifyLoading.value = false
+}
+
+function runPendingAction(action) {
+  if (!action) return
+  if (action.type === 'login') submit()
+  else if (action.type === 'register') submitRegister()
 }
 
 watch(show, clearTurnstile)
-onBeforeUnmount(clearTurnstile)
+watch(showBindForm, (open) => {
+  if (!open) clearBindTurnstile()
+})
+watch(showOauthVerifyModal, (open) => {
+  if (!open) {
+    clearOauthVerifyTurnstile()
+    oauthLoginToken = ''
+  }
+})
+onBeforeUnmount(() => {
+  clearTurnstile()
+  clearBindTurnstile()
+  clearOauthVerifyTurnstile()
+})
 
 function renderTurnstile(api, container) {
   turnstileId = api.render(container, {
@@ -336,14 +496,21 @@ function renderTurnstile(api, container) {
       if (turnstileContainer.value !== container) return
       verifyToken = token
       botJsError.value = false
+      if (pendingAction.value) {
+        const action = pendingAction.value
+        pendingAction.value = null
+        runPendingAction(action)
+      }
     },
     'expired-callback': () => {
-      if (turnstileContainer.value === container) verifyToken = ''
+      if (turnstileContainer.value !== container) return
+      clearTurnstile()
     },
     'error-callback': () => {
       if (turnstileContainer.value !== container) return true
       verifyToken = ''
       botJsError.value = true
+      pendingAction.value = null
       return true
     },
   })
@@ -375,7 +542,10 @@ async function showTurnstile() {
       const api = await reloadTurnstileScript()
       if (turnstileContainer.value === container) renderTurnstile(api, container)
     } catch (error) {
-      if (turnstileContainer.value === container) botJsError.value = true
+      if (turnstileContainer.value === container) {
+        botJsError.value = true
+        pendingAction.value = null
+      }
       console.warn('Turnstile recovery failed', error)
     }
   } finally {
@@ -383,11 +553,181 @@ async function showTurnstile() {
   }
 }
 
-function needsTurnstile(mode, open) {
+function needsTurnstile(mode, open, action) {
   if (verifyToken || (mode !== 0 && !(mode === 2 && open))) return false
-  if (!verifyShow.value || botJsError.value) showTurnstile()
-  else if (!turnstileLoading) message.error(t('botVerifyMsg'))
+  pendingAction.value = action
+  if (!verifyShow.value || botJsError.value || turnstileId === null) showTurnstile()
   return true
+}
+
+function renderBindTurnstile(api, container) {
+  bindTurnstileId = api.render(container, {
+    sitekey: settingStore.settings.siteKey,
+    size: 'flexible',
+    callback: (token) => {
+      if (bindTurnstileContainer.value !== container) return
+      bindVerifyToken = token
+      bindBotJsError.value = false
+      if (bindPending.value) {
+        bindPending.value = false
+        bind()
+      }
+    },
+    'expired-callback': () => {
+      if (bindTurnstileContainer.value !== container) return
+      clearBindTurnstile()
+    },
+    'error-callback': () => {
+      if (bindTurnstileContainer.value !== container) return true
+      bindVerifyToken = ''
+      bindBotJsError.value = true
+      bindPending.value = false
+      return true
+    },
+  })
+}
+
+async function waitForRef(targetRef, maxFrames = 6) {
+  await nextTick()
+  if (targetRef.value) return targetRef.value
+  for (let i = 0; i < maxFrames; i++) {
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+    if (targetRef.value) return targetRef.value
+  }
+  return null
+}
+
+async function showBindTurnstile() {
+  if (bindTurnstileLoading) return
+  bindVerifyToken = ''
+  bindBotJsError.value = false
+  bindVerifyShow.value = true
+  bindTurnstileLoading = true
+  let container = await waitForRef(bindTurnstileContainer)
+  try {
+    if (!container) {
+      bindBotJsError.value = true
+      bindPending.value = false
+      return
+    }
+    if (bindTurnstileId !== null) {
+      window.turnstile.reset(bindTurnstileId)
+    } else {
+      renderBindTurnstile(window.turnstile, container)
+    }
+  } catch {
+    if (bindTurnstileContainer.value !== container) return
+    bindTurnstileId = null
+    bindTurnstileContainerKey.value++
+    container = await waitForRef(bindTurnstileContainer)
+    try {
+      if (!container) {
+        bindBotJsError.value = true
+        bindPending.value = false
+        return
+      }
+      const api = await reloadTurnstileScript()
+      if (bindTurnstileContainer.value === container) renderBindTurnstile(api, container)
+    } catch (error) {
+      if (bindTurnstileContainer.value === container) {
+        bindBotJsError.value = true
+        bindPending.value = false
+      }
+      console.warn('Turnstile recovery failed', error)
+    }
+  } finally {
+    bindTurnstileLoading = false
+  }
+}
+
+function needsBindTurnstile(mode, open) {
+  if (bindVerifyToken || (mode !== 0 && !(mode === 2 && open))) return false
+  bindPending.value = true
+  if (!bindVerifyShow.value || bindBotJsError.value || bindTurnstileId === null) showBindTurnstile()
+  return true
+}
+
+function completeOauthVerifyLogin(token) {
+  if (!oauthLoginToken || oauthVerifyLoading.value) return
+  oauthVerifyLoading.value = true
+  oauthVerifyLogin(oauthLoginToken, token)
+    .then((data) => {
+      showOauthVerifyModal.value = false
+      clearOauthVerifyTurnstile()
+      oauthLoginToken = ''
+      return saveToken(data.token)
+    })
+    .catch((res) => {
+      oauthVerifyLoading.value = false
+      if (res?.code === 400 && showOauthVerifyModal.value) {
+        if (oauthVerifyTurnstileId !== null) {
+          window.turnstile?.remove(oauthVerifyTurnstileId)
+          oauthVerifyTurnstileId = null
+        }
+        oauthVerifyShow.value = false
+        oauthVerifyBotJsError.value = true
+      } else {
+        showOauthVerifyModal.value = false
+      }
+    })
+}
+
+function renderOauthVerifyTurnstile(api, container) {
+  oauthVerifyTurnstileId = api.render(container, {
+    sitekey: settingStore.settings.siteKey,
+    size: 'flexible',
+    callback: (token) => {
+      if (oauthVerifyTurnstileContainer.value !== container) return
+      oauthVerifyBotJsError.value = false
+      completeOauthVerifyLogin(token)
+    },
+    'expired-callback': () => {
+      if (oauthVerifyTurnstileContainer.value !== container) return
+      oauthVerifyBotJsError.value = true
+    },
+    'error-callback': () => {
+      if (oauthVerifyTurnstileContainer.value !== container) return true
+      oauthVerifyBotJsError.value = true
+      return true
+    },
+  })
+}
+
+async function showOauthLoginTurnstile() {
+  if (oauthVerifyTurnstileLoading) return
+  oauthVerifyBotJsError.value = false
+  oauthVerifyShow.value = true
+  oauthVerifyTurnstileLoading = true
+  let container = await waitForRef(oauthVerifyTurnstileContainer)
+  try {
+    if (!container) {
+      oauthVerifyBotJsError.value = true
+      return
+    }
+    if (oauthVerifyTurnstileId !== null) {
+      window.turnstile.reset(oauthVerifyTurnstileId)
+    } else {
+      renderOauthVerifyTurnstile(window.turnstile, container)
+    }
+  } catch {
+    if (oauthVerifyTurnstileContainer.value !== container) return
+    oauthVerifyTurnstileId = null
+    oauthVerifyTurnstileKey.value++
+    container = await waitForRef(oauthVerifyTurnstileContainer)
+    try {
+      if (!container) {
+        oauthVerifyBotJsError.value = true
+        return
+      }
+      const api = await reloadTurnstileScript()
+      if (oauthVerifyTurnstileContainer.value === container) renderOauthVerifyTurnstile(api, container)
+    } catch (error) {
+      if (oauthVerifyTurnstileContainer.value === container) oauthVerifyBotJsError.value = true
+      console.warn('Turnstile recovery failed', error)
+    }
+  } finally {
+    oauthVerifyTurnstileLoading = false
+  }
 }
 
 const cardBgStyle = computed(() => {
@@ -415,14 +755,32 @@ const background = computed(() =>
 const getFullEmail = (email) => (hideLoginDomain.value ? email : email + suffix.value)
 const getEmailName = (email) => email.split('@')[0]
 
+function parseOauthProvider(rawState) {
+  if (!rawState || typeof rawState !== 'string') return null
+  const sepIndex = rawState.indexOf(':')
+  const provider = sepIndex === -1 ? rawState : rawState.slice(0, sepIndex)
+  return oauthKeys.includes(provider) ? provider : null
+}
+
+function setOauthProfile(userInfo, provider) {
+  oauthBindProfile.name = userInfo?.name || ''
+  oauthBindProfile.username = userInfo?.username || ''
+  oauthBindProfile.avatar = userInfo?.avatar || ''
+  oauthBindProfile.platformLabel = oauthLabels[userInfo?.platform || provider] || provider
+}
+
 function oauthLogin(provider) {
   const clientId = settingStore.settings[provider + 'ClientId']
   const redirectUri = encodeURIComponent(window.location.origin + '/login')
+  const nonce = globalThis.crypto?.randomUUID?.() || Math.random().toString(36).slice(2)
+  const rawState = `${provider}:${nonce}`
+  const state = encodeURIComponent(rawState)
   sessionStorage.setItem('oauthProvider', provider)
+  sessionStorage.setItem('oauthState', rawState)
   const authorizeUrls = {
-    linuxdo: `https://connect.linux.do/oauth2/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=code&scope=openid+profile+email&state=${provider}`,
-    github: `https://github.com/login/oauth/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&scope=user:email&state=${provider}`,
-    google: `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=code&scope=openid+profile+email&state=${provider}`,
+    linuxdo: `https://connect.linux.do/oauth2/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=code&scope=openid+profile+email&state=${state}`,
+    github: `https://github.com/login/oauth/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&scope=user:email&state=${state}`,
+    google: `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=code&scope=openid+profile+email&state=${state}`,
   }
   window.location.href = authorizeUrls[provider]
 }
@@ -438,23 +796,42 @@ oauthGetUser()
 async function oauthGetUser() {
   const params = new URLSearchParams(window.location.search)
   const code = params.get('code')
-  if (!code || !oauthProvider.value) return
+  if (!code) return
 
-  const provider = oauthProvider.value
-  oauthLoading.value = true
+  const rawState = params.get('state') || (typeof route.query.state === 'string' ? route.query.state : '')
+  const storedProvider = sessionStorage.getItem('oauthProvider')
+  const storedState = sessionStorage.getItem('oauthState')
   sessionStorage.removeItem('oauthProvider')
+  sessionStorage.removeItem('oauthState')
   window.history.replaceState({}, '', window.location.origin + window.location.pathname)
+
+  if (storedState && rawState && storedState !== rawState) return
+
+  const provider = parseOauthProvider(rawState) || (oauthKeys.includes(storedProvider) ? storedProvider : null)
+  if (!provider) return
+
+  oauthLoading.value = true
 
   loginFns[provider](code, window.location.origin + '/login')
     .then((data) => {
-      bindForm.oauthUserId = data.userInfo.oauthUserId
-      if (!data.token) {
-        showBindForm.value = true
-        oauthLoading.value = false
-        message.warning(t('bindEmailHint'))
+      if (data.token) {
+        saveToken(data.token)
         return
       }
-      saveToken(data.token)
+      setOauthProfile(data.userInfo, provider)
+      oauthLoading.value = false
+      if (data.needVerify && data.loginToken) {
+        oauthLoginToken = data.loginToken
+        showOauthVerifyModal.value = true
+        showOauthLoginTurnstile()
+        return
+      }
+      bindForm.email = ''
+      bindForm.password = ''
+      bindForm.confirmPassword = ''
+      bindForm.code = ''
+      bindForm.bindToken = data.bindToken || ''
+      showBindForm.value = true
     })
     .catch(() => {
       oauthLoading.value = false
@@ -462,7 +839,7 @@ async function oauthGetUser() {
 }
 
 function bind() {
-  if (bindLoading.value) return
+  if (bindLoading.value || bindPending.value) return
   if (!bindForm.email) {
     message.error(t('emptyEmailMsg'))
     return
@@ -476,21 +853,60 @@ function bind() {
     message.error(t('notEmailMsg'))
     return
   }
+  if (!bindForm.password) {
+    message.error(t('emptyPwdMsg'))
+    return
+  }
+  if (bindForm.password.length < 6) {
+    message.error(t('pwdLengthMsg'))
+    return
+  }
+  if (bindForm.password.length > 30) {
+    message.error(t('pwdMaxLengthMsg'))
+    return
+  }
+  if (bindForm.password !== bindForm.confirmPassword) {
+    message.error(t('confirmPwdFailMsg'))
+    return
+  }
   if (settingStore.settings.regKey === 0 && !bindForm.code) {
     message.error(t('emptyRegKeyMsg'))
     return
   }
 
+  const { registerVerify, regVerifyOpen } = settingStore.settings
+  if (needsBindTurnstile(registerVerify, regVerifyOpen)) return
+
+  const token = bindVerifyToken
   bindLoading.value = true
-  oauthBindUser({ email, oauthUserId: bindForm.oauthUserId, code: bindForm.code })
-    .then((data) => saveToken(data.token))
-    .catch(() => {
+  oauthBindUser({
+    email,
+    password: bindForm.password,
+    bindToken: bindForm.bindToken,
+    code: bindForm.code,
+    token,
+  })
+    .then((data) => {
+      if (typeof data.regVerifyOpen === 'boolean') {
+        settingStore.settings.regVerifyOpen = data.regVerifyOpen
+      }
+      clearBindTurnstile()
+      return saveToken(data.token)
+    })
+    .catch((res) => {
       bindLoading.value = false
+      if (res?.code === 400) settingStore.settings.regVerifyOpen = true
+      if (showBindForm.value && res?.code === 400 && !token) {
+        bindPending.value = true
+        showBindTurnstile()
+      } else {
+        clearBindTurnstile()
+      }
     })
 }
 
 function submit() {
-  if (loginLoading.value) return
+  if (loginLoading.value || pendingAction.value?.type === 'login') return
   if (!form.email) {
     message.error(t('emptyEmailMsg'))
     return
@@ -506,7 +922,7 @@ function submit() {
   }
 
   const { loginVerify, loginVerifyOpen } = settingStore.settings
-  if (needsTurnstile(loginVerify, loginVerifyOpen)) return
+  if (needsTurnstile(loginVerify, loginVerifyOpen, { type: 'login' })) return
 
   const token = verifyToken
   loginLoading.value = true
@@ -514,7 +930,12 @@ function submit() {
     .then((data) => saveToken(data.token))
     .catch((res) => {
       if (res?.code === 400) settingStore.settings.loginVerifyOpen = true
-      if (show.value === 'login' && (token || res?.code === 400)) showTurnstile()
+      if (show.value === 'login' && res?.code === 400 && !token) {
+        pendingAction.value = { type: 'login' }
+        showTurnstile()
+      } else {
+        clearTurnstile()
+      }
     })
     .finally(() => {
       loginLoading.value = false
@@ -552,7 +973,7 @@ function refreshWebsiteConfig() {
 }
 
 function submitRegister() {
-  if (registerLoading.value) return
+  if (registerLoading.value || pendingAction.value?.type === 'register') return
   if (!registerForm.email) {
     message.error(t('emptyEmailMsg'))
     return
@@ -574,6 +995,10 @@ function submitRegister() {
     message.error(t('pwdLengthMsg'))
     return
   }
+  if (registerForm.password.length > 30) {
+    message.error(t('pwdMaxLengthMsg'))
+    return
+  }
   if (registerForm.password !== registerForm.confirmPassword) {
     message.error(t('confirmPwdFailMsg'))
     return
@@ -584,13 +1009,14 @@ function submitRegister() {
   }
 
   const { registerVerify, regVerifyOpen } = settingStore.settings
-  if (needsTurnstile(registerVerify, regVerifyOpen)) return
+  if (needsTurnstile(registerVerify, regVerifyOpen, { type: 'register' })) return
 
+  const token = verifyToken
   registerLoading.value = true
   register({
     email,
     password: registerForm.password,
-    token: verifyToken,
+    token,
     code: registerForm.code,
   })
     .then(({ regVerifyOpen: nextOpen }) => {
@@ -604,11 +1030,14 @@ function submitRegister() {
       message.success(t('regSuccessMsg'))
     })
     .catch((res) => {
-      if (res?.code === 400) {
-        settingStore.settings.regVerifyOpen = true
-        showTurnstile()
-      }
       registerLoading.value = false
+      if (res?.code === 400) settingStore.settings.regVerifyOpen = true
+      if (show.value === 'register' && res?.code === 400 && !token) {
+        pendingAction.value = { type: 'register' }
+        showTurnstile()
+      } else {
+        clearTurnstile()
+      }
     })
 }
 </script>
@@ -831,9 +1260,14 @@ function submitRegister() {
   cursor: pointer;
   transition: background-color var(--cm-duration) var(--cm-ease), border-color var(--cm-duration) var(--cm-ease);
 
-  &:hover {
+  &:hover:not(:disabled) {
     background: var(--cm-bg-hover);
     border-color: var(--cm-border-strong);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
   }
 }
 
@@ -853,8 +1287,65 @@ function submitRegister() {
   padding-top: 4px;
 }
 
+.bind-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--cm-radius-sm);
+  background: var(--cm-bg-subtle);
+  border: 1px solid var(--cm-border);
+}
+
+.bind-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.bind-profile-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.bind-profile-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--cm-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bind-profile-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--cm-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bind-platform-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--cm-accent);
+  background: var(--cm-accent-soft);
+}
+
 .bind-hint {
   font-size: 13px;
   color: var(--cm-text-secondary);
+  margin: 0;
 }
 </style>

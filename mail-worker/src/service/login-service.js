@@ -22,16 +22,11 @@ import verifyRecordService from './verify-record-service';
 
 const loginService = {
 
-	async register(c, params, oauth = false) {
+	async register(c, params) {
 
 		const { email, password, token, code } = params;
 
-		let { regKey, register, registerVerify, regVerifyCount, minEmailPrefix, emailPrefixFilter } = await settingService.query(c)
-
-		if (oauth) {
-			registerVerify = settingConst.registerVerify.CLOSE;
-			register = settingConst.register.OPEN;
-		}
+		const { regKey, register, registerVerify, regVerifyCount, minEmailPrefix, emailPrefixFilter } = await settingService.query(c)
 
 		if (register === settingConst.register.CLOSE) {
 			throw new BizError(t('regDisabled'));
@@ -53,12 +48,12 @@ const loginService = {
 			throw new BizError(t('emailLengthLimit'));
 		}
 
-		if (password.length > 30) {
-			throw new BizError(t('pwdLengthLimit'));
+		if (!password || typeof password !== 'string' || password.length < 6) {
+			throw new BizError(t('pwdMinLength'));
 		}
 
-		if (password.length < 6) {
-			throw new BizError(t('pwdMinLength'));
+		if (password.length > 30) {
+			throw new BizError(t('pwdLengthLimit'));
 		}
 
 		if (!c.env.domain.includes(emailUtils.getDomain(email))) {
@@ -221,6 +216,18 @@ const loginService = {
 		return { type: regKeyRow.roleId, regKeyId: regKeyRow.regKeyId };
 	},
 
+	async needsLoginTurnstile(c) {
+		const { loginVerify, loginVerifyCount = 1 } = await settingService.query(c);
+		return loginVerify === settingConst.loginVerify.OPEN ||
+			(loginVerify === settingConst.loginVerify.COUNT && !await verifyRecordService.consumeLoginAttempt(c, loginVerifyCount));
+	},
+
+	async verifyLoginTurnstile(c, token) {
+		if (await this.needsLoginTurnstile(c)) {
+			await turnstileService.verify(c, token);
+		}
+	},
+
 	async login(c, params, noVerifyPwd = false) {
 
 		const { email, password, token } = params;
@@ -230,11 +237,7 @@ const loginService = {
 		}
 
 		if (!noVerifyPwd) {
-			const { loginVerify, loginVerifyCount = 1 } = await settingService.query(c);
-			if (loginVerify === settingConst.loginVerify.OPEN ||
-				(loginVerify === settingConst.loginVerify.COUNT && !await verifyRecordService.consumeLoginAttempt(c, loginVerifyCount))) {
-				await turnstileService.verify(c, token);
-			}
+			await this.verifyLoginTurnstile(c, token);
 		}
 
 		const userRow = await userService.selectByEmailIncludeDel(c, email);
