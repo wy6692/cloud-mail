@@ -332,13 +332,16 @@ import {
   Clock,
   Lock,
   HelpCircle,
+  Eye,
+  MousePointerClick,
+  ShieldBan,
 } from 'lucide-vue-next'
 import { useEmailStore } from '@/store/email.js'
 import { useUiStore } from '@/store/ui.js'
 import { sleep } from '@/utils/time-utils.js'
 import { fromNow } from '@/utils/day.js'
 import { useI18n } from 'vue-i18n'
-import { EmailUnreadEnum } from '@/enums/email-enum.js'
+import { EmailUnreadEnum, EmailStatusEnum, parseEmailDeliveryMeta } from '@/enums/email-enum.js'
 import { UseVirtualList } from '@vueuse/components'
 import { useScroll } from '@vueuse/core'
 import { animatePanelIn, animatePop } from '@/utils/motion.js'
@@ -972,22 +975,40 @@ function getEmailList(refresh = false) {
 
 function handleList(items) {
   const statusIconMap = {
-    0: { component: MailCheck, color: 'var(--cm-success)', content: t('received') },
-    1: { component: Send, color: 'var(--cm-success)', content: t('sent') },
-    2: { component: CheckCheck, color: 'var(--cm-success)', content: t('delivered') },
-    3: { component: MailX, color: 'var(--cm-danger)', content: t('bounced') },
-    8: { component: MailX, color: 'var(--cm-danger)', content: t('bounced') },
-    4: { component: AlertTriangle, color: 'var(--cm-warning)', content: t('complained') },
-    5: { component: Clock, color: 'var(--cm-warning)', content: t('delayed') },
-    6: { component: Lock, color: 'var(--cm-text-muted)', content: t('saving') },
-    7: { component: HelpCircle, color: 'var(--cm-warning)', content: t('noRecipient') },
+    [EmailStatusEnum.RECEIVE]: { component: MailCheck, color: 'var(--cm-success)', content: t('received') },
+    [EmailStatusEnum.SENT]: { component: Send, color: 'var(--cm-success)', content: t('sent') },
+    [EmailStatusEnum.DELIVERED]: { component: CheckCheck, color: 'var(--cm-success)', content: t('delivered') },
+    [EmailStatusEnum.BOUNCED]: { component: MailX, color: 'var(--cm-danger)', content: t('bounced') },
+    [EmailStatusEnum.FAILED]: { component: MailX, color: 'var(--cm-danger)', content: t('sendFailedStatus') },
+    [EmailStatusEnum.SUPPRESSED]: { component: ShieldBan, color: 'var(--cm-danger)', content: t('suppressed') },
+    [EmailStatusEnum.COMPLAINED]: { component: AlertTriangle, color: 'var(--cm-warning)', content: t('complained') },
+    [EmailStatusEnum.DELAYED]: { component: Clock, color: 'var(--cm-warning)', content: t('delayed') },
+    [EmailStatusEnum.SAVING]: { component: Lock, color: 'var(--cm-text-muted)', content: t('saving') },
+    [EmailStatusEnum.NOONE]: { component: HelpCircle, color: 'var(--cm-warning)', content: t('noRecipient') },
+    [EmailStatusEnum.OPENED]: { component: Eye, color: 'var(--cm-accent)', content: t('emailOpened') },
+    [EmailStatusEnum.CLICKED]: { component: MousePointerClick, color: 'var(--cm-accent)', content: t('emailClicked') },
   }
   items.forEach((email) => {
     email.formatCreateTime = fromNow(email.createTime)
     if (email.isDel) {
       email.isDelContent = t('selectDeleted')
     }
-    email.statusIcon = statusIconMap[email.status]
+    const baseIcon = statusIconMap[email.status]
+    if (baseIcon) {
+      const { tracking } = parseEmailDeliveryMeta(email.message)
+      let content = baseIcon.content
+      if (tracking) {
+        const parts = []
+        if (tracking.openCount > 0) parts.push(t('openedCountShort', { count: tracking.openCount }))
+        if (tracking.clickCount > 0) parts.push(t('clickedCountShort', { count: tracking.clickCount }))
+        if (parts.length) {
+          content = `${baseIcon.content} · ${parts.join(' / ')}`
+        }
+      }
+      email.statusIcon = { ...baseIcon, content }
+    } else {
+      email.statusIcon = null
+    }
     applyHighlight(email)
   })
 }

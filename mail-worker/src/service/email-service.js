@@ -1244,12 +1244,21 @@ const emailService = {
 		await orm(c).delete(email).where(inArray(email.userId, userIds)).run();
 	},
 
+	selectByResendEmailId(c, resendEmailId) {
+		return orm(c).select({
+			emailId: email.emailId,
+			status: email.status,
+			message: email.message,
+		}).from(email).where(eq(email.resendEmailId, resendEmailId)).get();
+	},
+
 	updateEmailStatus(c, params) {
 		const { status, resendEmailId, message } = params;
-		return orm(c).update(email).set({
-			status: status,
-			message: message
-		}).where(eq(email.resendEmailId, resendEmailId)).returning().get();
+		const updateSet = { status };
+		if (message !== undefined) {
+			updateSet.message = message;
+		}
+		return orm(c).update(email).set(updateSet).where(eq(email.resendEmailId, resendEmailId)).returning().get();
 	},
 
 	async selectUserEmailCountList(c, userIds, type, del = isDel.NORMAL) {

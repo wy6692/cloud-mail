@@ -49,7 +49,10 @@ export const emailConst = {
 		DELAYED: 5,
 		SAVING: 6,
 		NOONE: 7,
-		FAILED: 8
+		FAILED: 8,
+		SUPPRESSED: 9,
+		OPENED: 10,
+		CLICKED: 11
 	},
 	unread: {
 		UNREAD: 0,

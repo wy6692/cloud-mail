@@ -1,19 +1,133 @@
 import DOMPurify from 'dompurify'
 
-DOMPurify.addHook('afterSanitizeAttributes', (node) => {
-    if (node.tagName !== 'A' || node.getAttribute('target')?.toLowerCase() !== '_blank') return
-    const rel = new Set((node.getAttribute('rel') || '').split(/\s+/).filter(Boolean))
-    rel.add('noopener')
-    rel.add('noreferrer')
-    node.setAttribute('rel', [...rel].join(' '))
-})
+const SAFE_EXTERNAL_PROTOCOLS = new Set(['http:', 'https:', 'mailto:', 'tel:'])
+
+if (typeof DOMPurify?.addHook === 'function') {
+    DOMPurify.addHook('afterSanitizeAttributes', (node) => {
+        if (node.tagName !== 'A' && node.tagName !== 'AREA') return
+        const rawHref = (node.getAttribute('href') || '').trim()
+        if (!rawHref || rawHref.startsWith('#')) {
+            node.removeAttribute('target')
+            return
+        }
+        // 强制所有邮件外链仅允许新窗口安全打开，防止本窗口跳转或 opener 劫持
+        node.setAttribute('target', '_blank')
+        const rel = new Set((node.getAttribute('rel') || '').split(/\s+/).filter(Boolean))
+        rel.add('noopener')
+        rel.add('noreferrer')
+        node.setAttribute('rel', [...rel].join(' '))
+    })
+}
 
 export function sanitizeEmailHtml(html) {
     if (!html) return html
     return DOMPurify.sanitize(html, {
         WHOLE_DOCUMENT: true,
-        ADD_ATTR: ['target'],
+        ADD_ATTR: ['target', 'rel'],
     })
+}
+
+export function resolveEmailLink(rawHref) {
+    const trimmed = String(rawHref || '').trim()
+    if (!trimmed) return { type: 'noop' }
+    if (trimmed.startsWith('#')) {
+        return { type: 'hash', hash: trimmed }
+    }
+
+    const normalized = trimmed.startsWith('//') ? `https:${trimmed}` : trimmed
+    try {
+        const parsed = new URL(normalized)
+        if (!SAFE_EXTERNAL_PROTOCOLS.has(parsed.protocol)) {
+            return { type: 'blocked', raw: trimmed }
+        }
+        if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+            return {
+                type: 'external',
+                href: parsed.href,
+                protocol: parsed.protocol,
+                hostname: parsed.hostname,
+                isInsecureHttp: parsed.protocol === 'http:',
+            }
+        }
+        return {
+            type: 'external',
+            href: parsed.href,
+            protocol: parsed.protocol,
+            hostname: parsed.pathname || normalized.replace(/^(mailto:|tel:)/i, '').split('?')[0],
+            isInsecureHttp: false,
+        }
+    } catch {
+        return { type: 'blocked', raw: trimmed }
+    }
+}
+
+export function openEmailLinkInNewWindow(href) {
+    const resolved = resolveEmailLink(href)
+    if (resolved.type !== 'external') return false
+    const opened = window.open(resolved.href, '_blank', 'noopener,noreferrer')
+    if (opened) {
+        try {
+            opened.opener = null
+        } catch {
+            // 忽略跨域窗口属性访问限制
+        }
+    }
+    return true
+}
+
+const PLAIN_TEXT_URL_RE = /(?:https?:\/\/|www\.)[A-Za-z0-9\-._~:/?#[\]@!$&'()*+,;=%]+/gi
+const TRAILING_PUNCT_RE = /[.,;:!?'"]+$/
+
+export function parsePlainTextWithLinks(text) {
+    const source = String(text || '')
+    if (!source) return []
+    const tokens = []
+    let lastIndex = 0
+
+    for (const match of source.matchAll(PLAIN_TEXT_URL_RE)) {
+        const start = match.index ?? 0
+        if (start > lastIndex) {
+            tokens.push({ type: 'text', value: source.slice(lastIndex, start) })
+        }
+
+        let rawUrl = match[0]
+        let trailing = ''
+
+        // 交替剥离末尾标点与不平衡右括号，兼容 "(https://a.com/x.)" 与 "(https://a.com/x)."
+        let changed = true
+        while (changed && rawUrl) {
+            changed = false
+            const punctMatch = rawUrl.match(TRAILING_PUNCT_RE)
+            if (punctMatch) {
+                trailing = punctMatch[0] + trailing
+                rawUrl = rawUrl.slice(0, -punctMatch[0].length)
+                changed = true
+            }
+            while (rawUrl.endsWith(')') && (rawUrl.match(/\(/g)?.length || 0) < (rawUrl.match(/\)/g)?.length || 0)) {
+                trailing = ')' + trailing
+                rawUrl = rawUrl.slice(0, -1)
+                changed = true
+            }
+        }
+
+        const candidateHref = /^www\./i.test(rawUrl) ? `https://${rawUrl}` : rawUrl
+        const resolved = resolveEmailLink(candidateHref)
+        if (resolved.type === 'external') {
+            tokens.push({ type: 'link', text: rawUrl, href: resolved.href })
+        } else {
+            tokens.push({ type: 'text', value: rawUrl })
+        }
+
+        if (trailing) {
+            tokens.push({ type: 'text', value: trailing })
+        }
+        lastIndex = start + match[0].length
+    }
+
+    if (lastIndex < source.length) {
+        tokens.push({ type: 'text', value: source.slice(lastIndex) })
+    }
+    return tokens
 }
 
 const IMAGE_URL_ATTRIBUTES = ['src', 'poster', 'background', 'data-src', 'data-original', 'data-lazy-src']
